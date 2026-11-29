@@ -1,129 +1,170 @@
-<ion-content [fullscreen]="true" style="--background: #ffffff;">
-  
-  <div class="min-h-full bg-white flex flex-col font-sans text-gray-900">
-    
-    <div class="flex-1 flex flex-col justify-center px-8 pt-12 pb-8">
+<ion-content [fullscreen]="true" class="login-canvas">
+  <div class="min-h-full flex flex-col justify-between px-5 py-8 sm:py-12 poppins-font relative overflow-hidden">
+
+    <!-- Destello ambiental sutil en azul cielo -->
+    <div class="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-[#56a8fb]/15 blur-3xl"></div>
+
+    <!-- Contenedor principal centrado -->
+    <div class="my-auto w-full max-w-[430px] mx-auto relative z-10 animate-fade-in">
       
-      <div class="text-center mb-10"> 
-        <div class="inline-flex items-center gap-2 bg-gray-50 border border-gray-200 px-4 py-2 rounded-full mb-6 shadow-sm animate-fade-in-up">
-           <span class="text-[9px] font-bold text-gray-500 uppercase tracking-widest">FASE BETA VALIDADA EN COLABORACIÓN CON</span>
-           <img src="assets/fitgo-logo.png" alt="Partner Gym" class="h-6 w-auto object-contain brightness(0)">
+      <!-- Cabecera de marca -->
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center gap-2 bg-white/85 backdrop-blur-md border border-white px-3.5 py-1.5 rounded-full mb-5 shadow-2xs">
+          <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+            Fase Beta · En colaboración con
+          </span>
+          <img src="assets/fitgo-logo.png" alt="Partner Gym" class="h-5 w-auto object-contain">
         </div>
 
-        <div class="mx-auto mb-6 relative group cursor-pointer">
-           <img src="assets/logo-bn.png" alt="Logo Blaze"
-                class="h-16 w-auto mx-auto object-contain brightness(0) scale-125 hover:scale-150 transition-transform duration-300 animate-fade-in-up">
+        <div class="h-16 w-16 rounded-2xl bg-white border border-white shadow-sm flex items-center justify-center mx-auto mb-3.5 p-2.5">
+          <img src="assets/logo-bn.png" alt="Logo Blaze" class="h-full w-full object-contain">
         </div>
 
-        <h2 class="text-4xl font-black tracking-tighter text-gray-900 leading-none">
-          BLAZE<span></span>
-        </h2>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-none">
+          BLAZE
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1.5">
+          Inicia sesión para gestionar tu entrenamiento
+        </p>
       </div>
 
-      <div class="space-y-4">
+      <!-- Tarjeta Bento de acceso -->
+      <div class="bento-card p-6 sm:p-8">
         
-        <div class="bg-white border border-gray-200 rounded-3xl p-5 shadow-sm flex items-center gap-4 group focus-within:border-gray-400 transition-all focus-within:bg-[#f9fafb]">
-          <ion-icon [icon]="iconMail" class="text-gray-400 group-focus-within:text-gray-900 transition-colors text-xl shrink-0"></ion-icon>
-          <input [(ngModel)]="credenciales.email" type="email" 
-                 class="bg-transparent w-full text-gray-900 font-bold text-sm outline-none placeholder-gray-400"
-                 placeholder="Correo electrónico">
-        </div>
-
-        <div class="bg-white border border-gray-200 rounded-3xl p-5 shadow-sm flex items-center gap-4 group focus-within:border-gray-400 transition-all focus-within:bg-[#f9fafb] relative mt-2">
-          <ion-icon [icon]="iconLock" class="text-gray-400 group-focus-within:text-gray-900 transition-colors text-xl shrink-0"></ion-icon>
-          <input [(ngModel)]="credenciales.password" [type]="mostrarPassword ? 'text' : 'password'"
-                 class="bg-transparent w-full text-gray-900 font-bold text-sm outline-none placeholder-gray-400 pr-10"
-                 placeholder="Contraseña">
+        <form (ngSubmit)="login()" class="space-y-4">
           
-          <div class="absolute inset-y-0 right-0 flex items-center pr-5 cursor-pointer z-10" (click)="mostrarPassword = !mostrarPassword">
-            <ion-icon [icon]="mostrarPassword ? iconEyeOff : iconEye" class="text-gray-400 hover:text-gray-900 transition-colors text-xl"></ion-icon>
+          <!-- Correo electrónico -->
+          <div>
+            <label class="text-xs font-semibold text-slate-700 mb-1.5 block">Correo electrónico</label>
+            <div class="bg-[#f6f8fb] focus-within:bg-white border border-slate-200/80 focus-within:border-[#1d7dfa] rounded-2xl px-4 py-3 flex items-center gap-3 transition-all">
+              <ion-icon [icon]="iconMail" class="text-slate-400 text-lg shrink-0"></ion-icon>
+              <input [(ngModel)]="credenciales.email" 
+                     name="email"
+                     type="email" 
+                     autocomplete="email"
+                     required
+                     class="bg-transparent w-full text-slate-900 font-medium text-sm outline-none placeholder-slate-400"
+                     placeholder="nombre@correo.com">
+            </div>
+          </div>
+
+          <!-- Contraseña -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-slate-700">Contraseña</label>
+              <button type="button" 
+                      (click)="abrirModalRecuperar()" 
+                      class="font-semibold text-[#1d7dfa] hover:underline text-xs active:scale-95">
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+
+            <div class="bg-[#f6f8fb] focus-within:bg-white border border-slate-200/80 focus-within:border-[#1d7dfa] rounded-2xl px-4 py-3 flex items-center gap-3 transition-all">
+              <ion-icon [icon]="iconLock" class="text-slate-400 text-lg shrink-0"></ion-icon>
+              <input [(ngModel)]="credenciales.password" 
+                     name="password"
+                     [type]="mostrarPassword ? 'text' : 'password'"
+                     autocomplete="current-password"
+                     required
+                     class="bg-transparent w-full text-slate-900 font-medium text-sm outline-none placeholder-slate-400"
+                     placeholder="••••••••">
+              
+              <button type="button" 
+                      (click)="mostrarPassword = !mostrarPassword"
+                      class="text-slate-400 hover:text-slate-700 transition-colors flex items-center justify-center shrink-0">
+                <ion-icon [icon]="mostrarPassword ? iconEyeOff : iconEye" class="text-lg"></ion-icon>
+              </button>
+            </div>
+          </div>
+
+          <!-- Botón principal de ingreso -->
+          <button type="submit" 
+                  [disabled]="cargando || cargandoGoogle"
+                  class="w-full mt-2 py-3.5 rounded-full sky-pill text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-40">
+            <ng-container *ngIf="!cargando">
+              <span>Ingresar</span>
+              <ion-icon [icon]="iconArrow" class="text-base"></ion-icon>
+            </ng-container>
+            <ion-spinner *ngIf="cargando" name="crescent" color="light" class="h-5 w-5"></ion-spinner>
+          </button>
+
+        </form>
+
+        <!-- Separador -->
+        <div class="relative my-6">
+          <div class="absolute inset-0 flex items-center" aria-hidden="true">
+            <div class="w-full border-t border-slate-100"></div>
+          </div>
+          <div class="relative flex justify-center text-[11px] font-medium">
+            <span class="bg-white px-3 text-slate-400">o continúa con</span>
           </div>
         </div>
 
-        <div class="flex items-center justify-end text-sm pt-1">
-          <button (click)="abrirModalRecuperar()" class="font-bold text-gray-400 hover:text-gray-900 transition-colors text-xs active:scale-95">
-            ¿Olvidaste tu contraseña?
-          </button>
-        </div>
-
-        <button 
-          (click)="login()" 
-          [disabled]="cargando || cargandoGoogle"
-          class="flex w-full mt-4 justify-center items-center gap-2 rounded-full bg-gray-900 text-white font-bold py-5 text-sm active:scale-[0.98] transition-all shadow-md shadow-gray-200 disabled:opacity-30 hover:bg-black">
-          
-          <ng-container *ngIf="!cargando">
-            Ingresar <ion-icon [icon]="iconArrow" class="text-lg"></ion-icon>
-          </ng-container>
-
-          <ion-spinner *ngIf="cargando" name="crescent" color="light"></ion-spinner>
+        <!-- Botón Google estilo píldora -->
+        <button type="button"
+                (click)="loginGoogle()" 
+                [disabled]="cargandoGoogle || cargando"
+                class="w-full py-3 px-4 rounded-full bg-[#f6f8fb] hover:bg-slate-100 border border-slate-200/80 text-slate-800 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2.5 transition-all active:scale-[0.99] disabled:opacity-40">
+          <ion-spinner *ngIf="cargandoGoogle" name="crescent" color="dark" class="h-4 w-4"></ion-spinner>
+          <ion-icon *ngIf="!cargandoGoogle" [icon]="iconGoogle" class="text-base text-slate-900"></ion-icon>
+          <span>Continuar con Google</span>
         </button>
 
       </div>
 
-      <div class="relative mt-10 mb-8">
-        <div class="absolute inset-0 flex items-center" aria-hidden="true">
-          <div class="w-full border-t border-gray-100"></div>
-        </div>
-        <div class="relative flex justify-center text-[10px] uppercase tracking-wider font-bold">
-          <span class="bg-white px-4 text-gray-400">O ingresa con</span>
-        </div>
-      </div>
+    </div>
 
-      <div class="flex justify-center gap-4">
-        
-        <button 
-          (click)="loginGoogle()" 
-          [disabled]="cargandoGoogle || cargando"
-          class="h-14 w-14 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-gray-900 hover:bg-gray-50 transition-all active:scale-95 disabled:opacity-50 disabled:scale-100">
-          <ion-spinner *ngIf="cargandoGoogle" name="crescent" color="dark" class="h-5 w-5"></ion-spinner>
-          <ion-icon *ngIf="!cargandoGoogle" [icon]="iconGoogle" class="text-xl"></ion-icon>
-        </button>
-
-      </div>
-
-    </div> 
-    
-    <div class="w-full bg-white p-6 pb-8 border-t border-gray-50 flex justify-center mt-auto">
-      <p class="text-center text-xs text-gray-500 font-medium">
-        ¿Aún no eres miembro?
-        <a routerLink="/registro" class="font-bold text-gray-900 hover:underline cursor-pointer ml-1">
-          Crea tu cuenta aquí
+    <!-- Pie de registro -->
+    <footer class="pt-6 text-center relative z-10">
+      <p class="text-xs text-slate-500">
+        ¿Aún no tienes cuenta?
+        <a routerLink="/registro" class="font-semibold text-[#1d7dfa] hover:underline ml-1">
+          Crear cuenta
         </a>
       </p>
-    </div>
+    </footer>
 
   </div>
 </ion-content>
 
+<!-- ============================================== -->
+<!-- MODAL: RECUPERAR CONTRASEÑA                    -->
+<!-- ============================================== -->
 <ion-modal [isOpen]="modalRecuperarAbierto" class="custom-alert-modal" (didDismiss)="modalRecuperarAbierto = false">
   <ng-template>
-    <div class="flex items-center justify-center h-full px-4">
-      <div class="bg-white rounded-[2rem] p-6 w-full max-w-sm shadow-2xl text-center border border-gray-100">
+    <div class="flex items-center justify-center h-full px-4 poppins-font">
+      <div class="bg-white rounded-[28px] p-6 sm:p-7 w-full max-w-sm shadow-xl text-center border border-slate-100">
         
-        <div class="h-16 w-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-gray-100">
-          <ion-icon [icon]="iconKey" class="text-gray-900 text-3xl"></ion-icon>
+        <div class="h-14 w-14 bg-[#eef3f8] rounded-2xl flex items-center justify-center mx-auto mb-4 text-[#1d7dfa]">
+          <ion-icon [icon]="iconKey" class="text-2xl"></ion-icon>
         </div>
         
-        <h3 class="text-xl font-black text-gray-900 mb-2 tracking-tight">Recuperar acceso</h3>
-        <p class="text-gray-500 text-sm font-medium mb-6 leading-relaxed">
-          Ingresa tu correo y te enviaremos un enlace para restablecer tu contraseña.
+        <h3 class="text-lg font-semibold text-slate-900 mb-1.5 tracking-tight">Recuperar acceso</h3>
+        <p class="text-slate-400 text-xs mb-6 leading-relaxed">
+          Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.
         </p>
 
-        <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex items-center gap-3 mb-6 focus-within:border-black transition-all text-left">
-          <ion-icon [icon]="iconMail" class="text-gray-400 text-lg"></ion-icon>
-          <input [(ngModel)]="emailRecuperacion" type="email" placeholder="tu@correo.com" 
-                 class="bg-transparent w-full text-gray-900 font-bold text-sm outline-none placeholder-gray-400">
+        <div class="bg-[#f6f8fb] focus-within:bg-white border border-slate-200/80 focus-within:border-[#1d7dfa] rounded-2xl px-4 py-3 flex items-center gap-3 mb-6 transition-all text-left">
+          <ion-icon [icon]="iconMail" class="text-slate-400 text-lg shrink-0"></ion-icon>
+          <input [(ngModel)]="emailRecuperacion" 
+                 (keyup.enter)="enviarCorreoRecuperacion()"
+                 type="email" 
+                 placeholder="nombre@correo.com" 
+                 class="bg-transparent w-full text-slate-900 font-medium text-sm outline-none placeholder-slate-400">
         </div>
         
-        <div class="flex flex-col gap-3">
-          <button (click)="enviarCorreoRecuperacion()" [disabled]="enviandoCorreo" 
-                  class="w-full bg-black text-white font-bold py-4 rounded-xl text-sm shadow-md hover:bg-gray-800 transition-colors active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50">
-            <ion-spinner *ngIf="enviandoCorreo" name="crescent" color="light" class="h-5 w-5"></ion-spinner>
-            <span *ngIf="!enviandoCorreo">Enviar enlace</span>
-          </button>
-          <button (click)="modalRecuperarAbierto = false" 
-                  class="w-full bg-transparent text-gray-500 font-bold py-3 rounded-xl text-sm hover:text-gray-900 transition-colors active:scale-95">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button"
+                  (click)="modalRecuperarAbierto = false" 
+                  class="w-full bg-slate-100 text-slate-600 font-semibold py-3.5 rounded-full text-xs hover:bg-slate-200 transition-colors active:scale-95">
             Cancelar
+          </button>
+          <button type="button"
+                  (click)="enviarCorreoRecuperacion()" 
+                  [disabled]="enviandoCorreo" 
+                  class="w-full sky-pill text-white font-semibold py-3.5 rounded-full text-xs shadow-xs transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50">
+            <ion-spinner *ngIf="enviandoCorreo" name="crescent" color="light" class="h-4 w-4"></ion-spinner>
+            <span *ngIf="!enviandoCorreo">Enviar enlace</span>
           </button>
         </div>
 
@@ -131,18 +172,3 @@
     </div>
   </ng-template>
 </ion-modal>
-
-<style>
-  ion-modal.custom-alert-modal {
-    --width: 90%;
-    --max-width: 400px;
-    --height: auto;
-    --border-radius: 2rem;
-    --box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    --background: transparent;
-  }
-  ion-modal.custom-alert-modal::part(content) {
-    background: transparent;
-    box-shadow: none;
-  }
-</style>

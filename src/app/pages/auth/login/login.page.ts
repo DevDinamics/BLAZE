@@ -3,18 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
-// Standalone Imports puros
-import { 
-  IonContent, IonIcon, IonModal, IonSpinner, 
-  NavController, ToastController 
+import {
+  IonContent, IonIcon, IonModal, IonSpinner,
+  NavController, ToastController
 } from '@ionic/angular/standalone';
 
 import { AuthService } from 'src/app/services/auth';
 import { addIcons } from 'ionicons';
-import { 
-  mailOutline, lockClosedOutline, eyeOutline, eyeOffOutline, 
-  arrowForwardOutline, logoGoogle, logoApple, checkmarkCircleOutline, 
-  alertCircleOutline, keyOutline 
+import {
+  mailOutline, lockClosedOutline, eyeOutline, eyeOffOutline,
+  arrowForwardOutline, logoGoogle, checkmarkCircleOutline,
+  alertCircleOutline, keyOutline
 } from 'ionicons/icons';
 
 import { Auth, signInWithEmailAndPassword, sendPasswordResetEmail } from '@angular/fire/auth';
@@ -39,19 +38,17 @@ export class LoginPage {
   emailRecuperacion = '';
   enviandoCorreo = false;
 
-  dominiosBloqueados = [
+  private readonly dominiosBloqueados = new Set([
     'yopmail.com', 'temp-mail.org', '10minutemail.com',
     'guerrillamail.com', 'mailinator.com', 'sharklasers.com'
-  ];
+  ]);
 
-  // Bindings directos para los íconos
   iconMail = mailOutline;
   iconLock = lockClosedOutline;
   iconEye = eyeOutline;
   iconEyeOff = eyeOffOutline;
   iconArrow = arrowForwardOutline;
   iconGoogle = logoGoogle;
-  iconApple = logoApple;
   iconKey = keyOutline;
 
   constructor(
@@ -61,25 +58,23 @@ export class LoginPage {
     private toastCtrl: ToastController,
     private authService: AuthService
   ) {
-    addIcons({ 
-      mailOutline, lockClosedOutline, eyeOutline, eyeOffOutline, 
-      arrowForwardOutline, logoGoogle, logoApple, checkmarkCircleOutline, 
-      alertCircleOutline, keyOutline 
+    addIcons({
+      mailOutline, lockClosedOutline, eyeOutline, eyeOffOutline,
+      arrowForwardOutline, logoGoogle, checkmarkCircleOutline,
+      alertCircleOutline, keyOutline
     });
   }
 
   esEmailSeguro(email: string): boolean {
+    const limpio = email.trim().toLowerCase();
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!regex.test(email)) return false;
-    const dominio = email.split('@')[1].toLowerCase();
-    return !this.dominiosBloqueados.includes(dominio);
+    if (!regex.test(limpio)) return false;
+    const dominio = limpio.split('@')[1];
+    return !this.dominiosBloqueados.has(dominio);
   }
 
-  // ==========================================
-  // RECUPERACIÓN DE CONTRASEÑA
-  // ==========================================
   abrirModalRecuperar() {
-    this.emailRecuperacion = this.credenciales.email || '';
+    this.emailRecuperacion = this.credenciales.email.trim() || '';
     this.modalRecuperarAbierto = true;
   }
 
@@ -94,20 +89,12 @@ export class LoginPage {
     this.enviandoCorreo = true;
 
     try {
-      // 🚀 Enviamos directamente mediante Firebase Auth
       await sendPasswordResetEmail(this.auth, emailLimpio);
-      
       this.modalRecuperarAbierto = false;
-      this.mostrarMensaje('Enlace enviado. Revisa tu bandeja de entrada o spam.', 'success');
-
+      this.mostrarMensaje('Si el correo está registrado, recibirás un enlace en breve.', 'success');
     } catch (error: any) {
-      console.error('Error de recuperación:', error);
-      
-      // Manejo exacto de códigos de respuesta de Firebase Auth
-      if (['auth/user-not-found', 'auth/invalid-credential', 'auth/invalid-email'].includes(error.code)) {
-        this.mostrarMensaje('No existe ninguna cuenta registrada con este correo.', 'danger');
-      } else if (error.code === 'auth/too-many-requests') {
-        this.mostrarMensaje('Demasiados intentos. Intenta más tarde.', 'warning');
+      if (error.code === 'auth/too-many-requests') {
+        this.mostrarMensaje('Demasiados intentos. Espera unos minutos e intenta de nuevo.', 'warning');
       } else {
         this.modalRecuperarAbierto = false;
         this.mostrarMensaje('Si el correo está registrado, recibirás un enlace en breve.', 'success');
@@ -117,34 +104,35 @@ export class LoginPage {
     }
   }
 
-  // ==========================================
-  // LOGIN MANUAL
-  // ==========================================
   async login() {
-    if (!this.credenciales.email || !this.credenciales.password) {
-      this.mostrarMensaje('Por favor ingresa tu correo y contraseña.', 'warning');
+    if (this.cargando || this.cargandoGoogle) return;
+
+    const emailLimpio = this.credenciales.email.trim().toLowerCase();
+    const password = this.credenciales.password;
+
+    if (!emailLimpio || !password) {
+      this.mostrarMensaje('Ingresa tu correo electrónico y contraseña.', 'warning');
       return;
     }
-    if (!this.esEmailSeguro(this.credenciales.email)) {
-      this.mostrarMensaje('Por favor usa un proveedor de correo válido.', 'warning');
+
+    if (!this.esEmailSeguro(emailLimpio)) {
+      this.mostrarMensaje('Usa un proveedor de correo electrónico válido.', 'warning');
       return;
     }
 
     this.cargando = true;
 
     try {
-      const userCredential = await signInWithEmailAndPassword(
-        this.auth, this.credenciales.email, this.credenciales.password
-      );
+      const userCredential = await signInWithEmailAndPassword(this.auth, emailLimpio, password);
 
-      const esAdmin = this.credenciales.email.toLowerCase() === 'admin@fitgo.com';
-      if (!userCredential.user.emailVerified && !esAdmin) {
+      if (!userCredential.user.emailVerified) {
         this.mostrarMensaje('Verifica tu correo haciendo clic en el enlace que te enviamos.', 'warning');
         await this.auth.signOut();
         this.cargando = false;
         return;
       }
 
+      this.credenciales.password = '';
       await this.redirigirPorRol(userCredential.user.uid);
 
     } catch (error: any) {
@@ -153,14 +141,13 @@ export class LoginPage {
     }
   }
 
-  // ==========================================
-  // LOGIN GOOGLE
-  // ==========================================
   async loginGoogle() {
+    if (this.cargando || this.cargandoGoogle) return;
+
     this.cargandoGoogle = true;
     try {
       const user = await this.authService.loginConGoogle();
-      if (user && user.uid) {
+      if (user?.uid) {
         await this.redirigirPorRol(user.uid);
       } else {
         this.cargandoGoogle = false;
@@ -168,14 +155,11 @@ export class LoginPage {
     } catch (error: any) {
       this.cargandoGoogle = false;
       if (error.code !== 'auth/popup-closed-by-user') {
-        this.mostrarMensaje('Error al iniciar con Google.', 'danger');
+        this.mostrarMensaje('No se pudo completar el inicio con Google.', 'danger');
       }
     }
   }
 
-  // ==========================================
-  // REDIRECCIÓN POR ROL
-  // ==========================================
   async redirigirPorRol(uid: string) {
     try {
       const userDocRef = doc(this.firestore, 'usuarios', uid);
@@ -185,7 +169,7 @@ export class LoginPage {
       this.cargandoGoogle = false;
 
       if (!userDocSnap.exists()) {
-        this.mostrarMensaje('No se encontró tu perfil.', 'danger');
+        this.navCtrl.navigateRoot('/onboarding');
         return;
       }
 
@@ -203,24 +187,25 @@ export class LoginPage {
       } else if (rol === 'alumno' || rol === 'atleta') {
         this.navCtrl.navigateRoot('/entreno');
       } else {
-        this.mostrarMensaje('No se pudo determinar tu tipo de cuenta.', 'danger');
+        await this.auth.signOut();
+        this.mostrarMensaje('Tu cuenta no tiene un rol válido asignado.', 'danger');
       }
 
     } catch (error) {
-      console.error(error);
+      console.error('Error al leer el perfil:', error);
       this.cargando = false;
       this.cargandoGoogle = false;
-      this.mostrarMensaje('Error al leer el perfil.', 'danger');
+      this.mostrarMensaje('Error de conexión al validar tu perfil.', 'danger');
     }
   }
 
   async mostrarMensaje(mensaje: string, color: 'success' | 'warning' | 'danger') {
     const toast = await this.toastCtrl.create({
       message: mensaje,
-      duration: 3500,
+      duration: 3200,
       position: 'top',
       mode: 'ios',
-      cssClass: `apple-pill-toast toast-${color}`,
+      color,
       icon: color === 'success' ? 'checkmark-circle-outline' : 'alert-circle-outline'
     });
     toast.present();
@@ -231,7 +216,9 @@ export class LoginPage {
     if (['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password'].includes(codigoError)) {
       mensaje = 'Correo o contraseña incorrectos.';
     } else if (codigoError === 'auth/too-many-requests') {
-      mensaje = 'Demasiados intentos. Intenta más tarde.';
+      mensaje = 'Demasiados intentos fallidos. Intenta más tarde.';
+    } else if (codigoError === 'auth/user-disabled') {
+      mensaje = 'Esta cuenta ha sido deshabilitada.';
     }
     this.mostrarMensaje(mensaje, 'danger');
   }
