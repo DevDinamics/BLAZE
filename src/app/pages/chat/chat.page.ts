@@ -2,10 +2,13 @@ import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
-  IonContent, IonHeader, IonToolbar, IonIcon, IonSpinner, NavController 
+  IonContent, IonHeader, IonToolbar, IonIcon, NavController 
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { chevronForwardOutline, chatbubblesOutline } from 'ionicons/icons';
+import { 
+  chevronForwardOutline, chatbubblesOutline, chatbubbleOutline, 
+  arrowForwardOutline, timeOutline, shieldCheckmarkOutline, fitnessOutline 
+} from 'ionicons/icons';
 
 import { AuthService } from 'src/app/services/auth';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
@@ -16,7 +19,7 @@ import { Subscription } from 'rxjs';
   templateUrl: './chat.page.html',
   styleUrls: ['./chat.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonToolbar, IonIcon, IonSpinner, CommonModule, FormsModule]
+  imports: [IonContent, IonHeader, IonToolbar, IonIcon, CommonModule, FormsModule]
 })
 export class ChatPage implements OnInit, OnDestroy {
 
@@ -24,14 +27,39 @@ export class ChatPage implements OnInit, OnDestroy {
   
   cargando = true;
   suscripcionAuth: Subscription | null = null;
-  
-  miCoach: any = null; // Guardará los datos del Coach asignado
+  miCoach: any = null;
+
+  consultasRapidas = [
+    {
+      titulo: 'Duda sobre mi rutina',
+      subtitulo: 'Ajuste de series, pesos o ejercicios',
+      mensaje: 'Hola Coach, tengo una duda con un ejercicio de mi rutina actual.'
+    },
+    {
+      titulo: 'Plan de alimentación',
+      subtitulo: 'Sustitución de alimentos o porciones',
+      mensaje: 'Hola Coach, ¿podemos revisar una opción de cambio en mi dieta?'
+    },
+    {
+      titulo: 'Molestia o fatiga',
+      subtitulo: 'Reportar sobrecarga o recuperación',
+      mensaje: 'Hola Coach, te comento cómo me sentí en el último entrenamiento.'
+    },
+    {
+      titulo: 'Revisión de progreso',
+      subtitulo: 'Medidas, peso o siguiente objetivo',
+      mensaje: 'Hola Coach, me gustaría revisar mis avances de esta semana.'
+    }
+  ];
 
   constructor(
     private authService: AuthService,
     private navCtrl: NavController
   ) {
-    addIcons({ chevronForwardOutline, chatbubblesOutline });
+    addIcons({ 
+      chevronForwardOutline, chatbubblesOutline, chatbubbleOutline, 
+      arrowForwardOutline, timeOutline, shieldCheckmarkOutline, fitnessOutline 
+    });
   }
 
   ngOnInit() {
@@ -49,7 +77,6 @@ export class ChatPage implements OnInit, OnDestroy {
   async cargarMiCoach(alumnoUid: string) {
     this.cargando = true;
     try {
-      // 1. Buscamos el documento del alumno para ver quién es su coach
       const alumnoRef = doc(this.firestore, `usuarios/${alumnoUid}`);
       const alumnoSnap = await getDoc(alumnoRef);
       
@@ -57,7 +84,6 @@ export class ChatPage implements OnInit, OnDestroy {
         const data = alumnoSnap.data();
         const coachId = data['coachId'];
 
-        // 2. Si tiene un coach asignado, traemos los datos de ese coach
         if (coachId) {
           const coachRef = doc(this.firestore, `usuarios/${coachId}`);
           const coachSnap = await getDoc(coachRef);
@@ -76,9 +102,19 @@ export class ChatPage implements OnInit, OnDestroy {
 
   abrirChat() {
     if (this.miCoach) {
-      // Navegamos a la sala de mensajes, pasando los datos del coach
       this.navCtrl.navigateForward(['/sala-chat'], {
         state: { contacto: this.miCoach }
+      });
+    }
+  }
+
+  abrirChatConTema(mensajeInicial: string) {
+    if (this.miCoach) {
+      this.navCtrl.navigateForward(['/sala-chat'], {
+        state: { 
+          contacto: this.miCoach,
+          mensajeInicial 
+        }
       });
     }
   }

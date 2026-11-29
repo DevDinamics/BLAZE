@@ -1,267 +1,479 @@
-<ion-content [fullscreen]="true" style="--background: #f9fafb;">
-  
-  <!-- ============================================== -->
-  <!-- 🦴 ESTADO: CARGANDO (SKELETONS PURAMENTE TAILWIND) -->
-  <!-- ============================================== -->
-  <div *ngIf="cargando" class="min-h-full font-sans pb-20 bg-[#f9fafb]"> 
-    
-    <!-- Skeleton Cabecera y Estadísticas -->
-    <div class="pt-10 pb-6 px-6 bg-white border-b border-gray-100 shadow-sm rounded-b-3xl">
-      <div class="flex justify-between items-center mb-8">
-        <div class="space-y-3">
-          <div class="h-3 w-24 bg-gray-200 rounded-full animate-pulse"></div>
-          <div class="h-8 w-40 bg-gray-200 rounded-full animate-pulse"></div>
-        </div>
-        <div class="h-12 w-12 bg-gray-200 rounded-full animate-pulse"></div>
-      </div>
+<ion-content [fullscreen]="true" class="coach-canvas">
+  <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-28 poppins-font">
 
-      <div class="grid grid-cols-3 gap-3">
-        <div *ngFor="let i of [1,2,3]" class="h-28 w-full bg-gray-100 rounded-3xl animate-pulse"></div>
-      </div>
-    </div>
-
-    <!-- Skeleton Gestión -->
-    <div class="px-6 mt-8 mb-8">
-      <div class="mb-4">
-        <div class="h-5 w-24 bg-gray-200 rounded-full animate-pulse"></div>
-      </div>
-      
-      <div class="grid grid-cols-2 gap-3">
-        <div *ngFor="let i of [1,2,3,4]" class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm h-32 flex flex-col justify-between">
-          <div class="h-10 w-10 bg-gray-100 rounded-xl animate-pulse"></div>
-          <div class="space-y-2">
-            <div class="h-3 w-20 bg-gray-200 rounded-full animate-pulse"></div>
-            <div class="h-2 w-16 bg-gray-100 rounded-full animate-pulse"></div>
-          </div>
+    <!-- ============================================== -->
+    <!-- SKELETON DE CARGA MINIMALISTA                  -->
+    <!-- ============================================== -->
+    <div *ngIf="cargando" class="space-y-6 animate-pulse">
+      <div class="flex items-center justify-between">
+        <div class="h-12 w-12 rounded-full bg-white/80"></div>
+        <div class="flex gap-2">
+          <div class="h-11 w-24 rounded-full bg-white/80"></div>
+          <div class="h-11 w-11 rounded-full bg-white/80"></div>
         </div>
+      </div>
+      <div class="space-y-2.5 pt-2">
+        <div class="h-4 w-32 rounded-full bg-white/80"></div>
+        <div class="h-9 w-72 rounded-2xl bg-white/80"></div>
+      </div>
+      <div class="h-24 w-full rounded-[32px] bg-white/80"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 h-80 rounded-[30px] bg-white/80"></div>
+        <div class="lg:col-span-5 h-80 rounded-[30px] bg-white/80"></div>
       </div>
     </div>
 
-    <!-- Skeleton Tabs y Lista -->
-    <div class="px-4">
-      <div class="mb-6 mx-2">
-        <div class="h-10 w-full bg-gray-200 rounded-xl animate-pulse"></div>
-      </div>
+    <!-- ============================================== -->
+    <!-- DASHBOARD ACTIVO                               -->
+    <!-- ============================================== -->
+    <div *ngIf="!cargando" class="space-y-6 animate-fade-in">
 
-      <div class="space-y-4 px-2 pb-10">
-        <div *ngFor="let i of [1,2,3]" class="bg-white rounded-3xl p-5 border shadow-sm border-gray-100">
-          <div class="flex gap-4 items-center mb-4">
-            <div class="h-12 w-12 bg-gray-200 rounded-full shrink-0 animate-pulse"></div>
-            <div class="flex-1 space-y-2">
-              <div class="h-4 w-1/2 bg-gray-200 rounded-full animate-pulse"></div>
-              <div class="h-3 w-1/3 bg-gray-100 rounded-full animate-pulse"></div>
-            </div>
+      <!-- 1. BARRA SUPERIOR (Avatar izquierda + Píldoras Chat / Alumnos / Config derecha) -->
+      <header class="flex items-center justify-between gap-4">
+        <button routerLink="/coach/perfil-coach" 
+                class="group flex items-center gap-3 text-left focus:outline-none">
+          <div class="relative">
+            <img [src]="coachFoto || 'https://ui-avatars.com/api/?name=' + (coachNombre || 'Coach') + '&background=ffffff&color=0f172a&font-weight=bold'" 
+                 class="h-12 w-12 rounded-full object-cover ring-2 ring-white shadow-sm group-hover:scale-105 transition-transform">
+            <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-[#eef3f8]"></span>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="h-10 w-full bg-gray-100 rounded-xl animate-pulse"></div>
-            <div class="h-10 w-full bg-gray-100 rounded-xl animate-pulse"></div>
+          <div class="hidden sm:block">
+            <p class="text-[11px] font-medium text-slate-400 leading-none">Espacio de trabajo</p>
+            <p class="text-sm font-semibold text-slate-800 mt-1 leading-none">Panel de Entrenador</p>
           </div>
-        </div>
-      </div>
-    </div>
-  </div>
+        </button>
 
-
-  <!-- ============================================== -->
-  <!-- 🤩 ESTADO: LISTO (DATOS REALES)                -->
-  <!-- ============================================== -->
-  <div *ngIf="!cargando" class="min-h-full font-sans pb-20 bg-[#f9fafb] animate-fade-in"> 
-    
-    <div class="pt-10 pb-6 px-6 bg-white border-b border-gray-100 shadow-sm rounded-b-3xl">
-      <div class="flex justify-between items-center mb-8">
-        <div>
-          <p class="text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-1">Panel de Control</p>
-          <h1 class="text-3xl font-rajdhani font-bold text-gray-900 uppercase leading-none">
-            HOLA <span class="text-[#ffa500]">COACH</span>
-          </h1>
-        </div>
-        
-        <!-- Avatar del Coach Estilo Apple iOS -->
-        <div routerLink="/coach/perfil-coach" class="relative group cursor-pointer active:scale-95 transition-transform duration-300">
-          <div class="h-12 w-12 rounded-full bg-white p-[2px] shadow-sm border border-gray-100">
-            <img [src]="coachFoto || 'https://ui-avatars.com/api/?name=Coach&background=F3F4F6&color=9CA3AF'" class="h-full w-full rounded-full object-cover bg-gray-50">
-          </div>
-          <!-- Indicador de estado activo -->
-          <div class="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 bg-emerald-500 rounded-full border-[2.5px] border-white shadow-sm"></div>
-        </div>
-
-      </div>
-
-      <div class="grid grid-cols-3 gap-3">
-        <div routerLink="/coach/mis-alumnos" class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex flex-col items-center justify-center cursor-pointer active:scale-95 transition-transform hover:shadow-md relative overflow-hidden">
-          <div *ngIf="tieneNuevosAlumnos" class="absolute top-3 right-3 h-2.5 w-2.5 bg-red-500 rounded-full border-2 border-white animate-pulse shadow-sm z-10"></div>
-          <p class="text-3xl font-black text-black">{{ totalAlumnos }}</p>
-          <p class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Alumnos</p>
-        </div>
-        
-        <div class="bg-orange-50 rounded-2xl p-4 border border-orange-100 text-center relative overflow-hidden">
-          <div *ngIf="pendientes.length > 0" class="absolute top-2 right-2 h-1.5 w-1.5 bg-[#ffa500] rounded-full animate-pulse"></div>
-          <p class="text-2xl font-rajdhani font-black text-[#ffa500]">{{ pendientes.length }}</p>
-          <p class="text-[9px] text-orange-600 font-bold uppercase tracking-wider mt-0.5">Revisar</p>
-        </div>
-
-        <div class="rounded-2xl p-4 border text-center transition-colors duration-300"
-             [ngClass]="porcentajeActividad >= 70 ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'">
-          <p class="text-2xl font-rajdhani font-black"
-             [ngClass]="porcentajeActividad >= 70 ? 'text-green-600' : 'text-red-500'">
-            {{ porcentajeActividad }}%
-          </p>
-          <p class="text-[9px] font-bold uppercase tracking-wider mt-0.5"
-             [ngClass]="porcentajeActividad >= 70 ? 'text-green-700' : 'text-red-600'">
-            Activos
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <div class="px-6 mt-8 mb-8">
-      <div class="flex items-center justify-between mb-4">
-        <p class="text-gray-900 text-lg font-rajdhani font-bold uppercase tracking-tight">Gestión</p>
-      </div>
-      
-      <div class="grid grid-cols-2 gap-3">
-        <div routerLink="/coach/ejercicios" class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-95 flex flex-col justify-between h-32">
-          <div class="h-10 w-10 bg-gray-50 rounded-xl flex items-center justify-center border border-gray-100 mb-2">
-            <ion-icon [icon]="iconBarbell" class="text-gray-800 text-xl"></ion-icon>
-          </div>
-          <div>
-            <h3 class="text-gray-900 font-bold uppercase tracking-tight text-xs">Biblioteca</h3>
-            <p class="text-gray-400 text-[10px] mt-0.5">Ver ejercicios</p>
-          </div>
-        </div>
-
-        <div routerLink="/coach/rutinas" class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-95 flex flex-col justify-between h-32">
-          <div class="h-10 w-10 bg-gray-50 rounded-xl flex items-center justify-center border border-gray-100 mb-2">
-            <ion-icon [icon]="iconClipboard" class="text-gray-800 text-xl"></ion-icon>
-          </div>
-          <div>
-            <h3 class="text-gray-900 font-bold uppercase tracking-tight text-xs">Rutinas</h3>
-            <p class="text-gray-400 text-[10px] mt-0.5">Crear planes</p>
-          </div>
-        </div>
-
-        <div routerLink="/coach/dietas" class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-95 flex flex-col justify-between h-32">
-          <div class="h-10 w-10 bg-gray-50 rounded-xl flex items-center justify-center border border-gray-100 mb-2">
-            <ion-icon [icon]="iconRestaurant" class="text-gray-800 text-xl"></ion-icon>
-          </div>
-          <div>
-            <h3 class="text-gray-900 font-bold uppercase tracking-tight text-xs">Dietas</h3>
-            <p class="text-gray-400 text-[10px] mt-0.5">Plantillas</p>
-          </div>
-        </div>
-
-        <div routerLink="/coach/equipos" class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-95 flex flex-col justify-between h-32">
-          <div class="h-10 w-10 bg-gray-50 rounded-xl flex items-center justify-center border border-gray-100 mb-2">
-            <ion-icon [icon]="iconKey" class="text-gray-800 text-xl"></ion-icon>
-          </div>
-          <div>
-            <h3 class="text-gray-900 font-bold uppercase tracking-tight text-xs">Accesos</h3>
-            <p class="text-gray-400 text-[10px] mt-0.5">Códigos Team</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="px-4">
-      <div class="bg-gray-200/50 p-1 rounded-xl mb-6 mx-2">
-        <ion-segment [(ngModel)]="segmentoActual" mode="ios" style="--background: transparent;">
-          <ion-segment-button value="pendientes">
-            <ion-label class="font-bold text-xs tracking-wide">Pendientes</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="ranking">
-            <ion-label class="font-bold text-xs tracking-wide">Rendimiento Pro</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </div>
-
-      <div *ngIf="segmentoActual === 'pendientes'" class="animate-fade-in space-y-4 px-2 pb-10">
-        <div *ngIf="pendientes.length === 0" class="flex flex-col items-center justify-center py-12 opacity-50">
-          <ion-icon [icon]="iconCheck" class="text-5xl text-gray-300 mb-3"></ion-icon>
-          <p class="text-gray-400 text-xs font-bold uppercase tracking-widest">Al día</p>
-        </div>
-
-        <div *ngFor="let item of pendientes" class="bg-white rounded-3xl p-5 border transition-all relative overflow-hidden shadow-sm border-gray-100">
-          <div class="flex gap-4 items-center mb-4">
-            <img [src]="item.foto" class="h-12 w-12 rounded-full object-cover border border-gray-100 shadow-sm">
-            <div class="flex-1">
-              <h3 class="text-gray-900 font-bold text-base tracking-tight">{{ item.usuario }}</h3>
-              <p class="text-gray-400 text-[10px] flex items-center gap-1 mt-0.5">
-                <ion-icon [icon]="iconTime"></ion-icon> Hace {{ item.fecha }}
-              </p>
-            </div>
-          </div>
+        <!-- Controles superiores estilo cápsula flotante -->
+        <div class="flex items-center gap-2 bg-white/75 backdrop-blur-md p-1.5 rounded-full border border-white shadow-xs">
           
-          <div class="grid grid-cols-2 gap-3">
-              <button (click)="rechazar(item)" class="flex items-center justify-center gap-1 rounded-xl bg-gray-100 py-3 text-xs font-bold text-gray-600 active:scale-95 transition-transform">
-                <ion-icon [icon]="iconClose" class="text-lg"></ion-icon> Rechazar
-              </button>
-              <button (click)="autorizar(item)" class="flex items-center justify-center gap-1 rounded-xl bg-gray-900 py-3 text-xs font-bold text-white active:scale-95 transition-transform">
-                <ion-icon [icon]="iconCheck" class="text-lg"></ion-icon> Aprobar
-              </button>
+          <!-- Acceso directo a Mensajes / Chat con badge minimalista -->
+          <button (click)="abrirCentroMensajes()"
+                  class="relative flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold transition-all"
+                  [ngClass]="mensajesSinLeer > 0 
+                    ? 'sky-pill text-white shadow-sm' 
+                    : 'text-slate-600 hover:bg-slate-100/80'">
+            <ion-icon name="chatbubble-ellipses-outline" class="text-base"></ion-icon>
+            <span>Chat</span>
+            <span *ngIf="mensajesSinLeer > 0" 
+                  class="ml-0.5 px-1.5 py-0.2 bg-white text-[#1d7dfa] rounded-full text-[10px] font-bold">
+              {{ mensajesSinLeer }}
+            </span>
+          </button>
+
+          <!-- Acceso rápido a Alumnos -->
+          <button routerLink="/coach/mis-alumnos"
+                  class="relative h-9 w-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100/80 transition-colors"
+                  title="Mis alumnos">
+            <ion-icon name="people-outline" class="text-[18px]"></ion-icon>
+            <span *ngIf="tieneNuevosAlumnos" 
+                  class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+          </button>
+
+          <!-- Acceso rápido a Ajustes / Perfil -->
+          <button routerLink="/coach/perfil-coach"
+                  class="h-9 w-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100/80 transition-colors"
+                  title="Configuración">
+            <ion-icon name="options-outline" class="text-[18px]"></ion-icon>
+          </button>
+
+        </div>
+      </header>
+
+      <!-- 2. SALUDO Y TITULAR PRINCIPAL -->
+      <section class="pt-1">
+        <p class="text-sm sm:text-[15px] font-medium text-slate-500">
+          Hola, {{ coachNombre || 'Coach' }}
+        </p>
+        <h1 class="text-2xl sm:text-[34px] font-semibold text-slate-900 tracking-tight leading-tight mt-0.5">
+          Gestiona tu equipo.<span class="text-slate-400 font-normal"> Toma el control.</span>
+        </h1>
+      </section>
+
+      <!-- 3. PÍLDORAS DE ACCESO RÁPIDO (Horizontal scroll en móvil / fila limpia en desktop) -->
+      <nav class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+        <button (click)="filtroVista = 'todo'"
+                class="pill-tab shrink-0"
+                [class.pill-tab-active]="filtroVista === 'todo'">
+          Vista general
+        </button>
+        <button routerLink="/coach/mis-alumnos" class="pill-tab shrink-0">
+          Alumnos ({{ totalAlumnos }})
+        </button>
+        <button routerLink="/coach/rutinas" class="pill-tab shrink-0">
+          Rutinas
+        </button>
+        <button routerLink="/coach/dietas" class="pill-tab shrink-0">
+          Dietas
+        </button>
+        <button routerLink="/coach/ejercicios" class="pill-tab shrink-0">
+          Biblioteca
+        </button>
+        <button routerLink="/coach/equipos" class="pill-tab shrink-0">
+          Códigos Team
+        </button>
+      </nav>
+
+      <!-- 4. ALERTA MINIMALISTA FLOTANTE (Solo aparece si hay pendientes o mensajes nuevos) -->
+      <div *ngIf="pendientes.length > 0 || mensajesSinLeer > 0 || alumnosEnRiesgo.length > 0"
+           class="bg-white/90 backdrop-blur-md border border-white rounded-2xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3 animate-fade-in">
+        <div class="flex items-center gap-3">
+          <span class="h-2.5 w-2.5 rounded-full bg-[#2482f5] animate-pulse shrink-0"></span>
+          <p class="text-xs sm:text-[13px] text-slate-600 font-medium">
+            <ng-container *ngIf="pendientes.length > 0">
+              Tienes <strong class="text-slate-900 font-semibold">{{ pendientes.length }} {{ pendientes.length === 1 ? 'entrenamiento pendiente' : 'entrenamientos pendientes' }}</strong> por validar
+            </ng-container>
+            <ng-container *ngIf="pendientes.length === 0 && mensajesSinLeer > 0">
+              Tienes <strong class="text-slate-900 font-semibold">{{ mensajesSinLeer }} {{ mensajesSinLeer === 1 ? 'mensaje nuevo' : 'mensajes nuevos' }}</strong> de tus alumnos
+            </ng-container>
+            <ng-container *ngIf="pendientes.length === 0 && mensajesSinLeer === 0 && alumnosEnRiesgo.length > 0">
+              <strong class="text-slate-900 font-semibold">{{ alumnosEnRiesgo.length }} {{ alumnosEnRiesgo.length === 1 ? 'alumno lleva' : 'alumnos llevan' }}</strong> más de 3 días sin actividad
+            </ng-container>
+          </p>
+        </div>
+
+        <button *ngIf="pendientes.length > 0"
+                (click)="segmentoActual = 'pendientes'; scrollASeccionActividad()"
+                class="text-xs font-semibold text-[#1d7dfa] hover:underline flex items-center gap-1">
+          Revisar ahora
+          <ion-icon name="arrow-forward-outline"></ion-icon>
+        </button>
+        <button *ngIf="pendientes.length === 0 && mensajesSinLeer > 0"
+                (click)="abrirCentroMensajes()"
+                class="text-xs font-semibold text-[#1d7dfa] hover:underline flex items-center gap-1">
+          Ir al chat
+          <ion-icon name="arrow-forward-outline"></ion-icon>
+        </button>
+      </div>
+
+      <!-- 5. BANNER DESTACADO AZUL CIELO (Inspirado en la píldora central de la referencia) -->
+      <div class="sky-banner rounded-[30px] p-5 sm:p-6 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="h-13 w-13 rounded-full bg-white text-[#1d7dfa] flex items-center justify-center shrink-0 shadow-xs">
+            <ion-icon name="pulse-outline" class="text-2xl"></ion-icon>
           </div>
+          <div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-2xl sm:text-3xl font-bold tracking-tight">{{ porcentajeActividad }}%</span>
+              <span class="text-xs sm:text-sm font-medium text-white/85">adherencia del equipo</span>
+            </div>
+            <p class="text-xs text-white/80 mt-0.5">
+              {{ totalAlumnos - alumnosEnRiesgo.length }} de {{ totalAlumnos }} atletas activos en los últimos 3 días
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 self-start sm:self-center">
+          <div class="bg-white/95 text-slate-900 px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+            <ion-icon name="trending-up-outline" class="text-[#1d7dfa] text-sm"></ion-icon>
+            <span>{{ pendientes.length }} por aprobar</span>
+          </div>
+          <button (click)="abrirCentroMensajes()"
+                  class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-full text-xs font-semibold backdrop-blur-xs transition-colors flex items-center gap-1.5">
+            <ion-icon name="chatbubble-outline" class="text-sm"></ion-icon>
+            <span>Abrir chat</span>
+          </button>
         </div>
       </div>
 
-      <div *ngIf="segmentoActual === 'ranking'" class="animate-fade-in pb-10 px-2">
-        <div *ngIf="totalAlumnos === 0" class="text-center py-12 opacity-50">
-          <ion-icon [icon]="iconTrophy" class="text-4xl text-gray-300 mb-2"></ion-icon>
-          <p class="text-gray-400 text-xs font-bold uppercase tracking-widest">Sin alumnos</p>
-        </div>
+      <!-- 6. CUADRÍCULA BENTO PRINCIPAL (Responsive: 1 col móvil / 12 cols desktop) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <ng-container *ngIf="totalAlumnos > 0">
-          
-          <div class="mb-6">
-            <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-widest px-2 mb-3">🔥 Rachas Activas (Consistencia)</h3>
-            
-            <div class="space-y-3">
-              <div *ngFor="let user of alumnosTop; let i = index" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border shadow-sm border-gray-100">
-                <div class="flex items-center gap-3">
-                  <div class="relative">
-                    <img [src]="user.foto || 'https://ui-avatars.com/api/?name=' + user.nombre" class="h-10 w-10 rounded-full object-cover bg-gray-50 border border-gray-100">
-                    <div *ngIf="i===0" class="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-sm border border-gray-100">
-                      <span class="text-[10px]">👑</span>
-                    </div>
-                  </div>
-                  <div>
-                    <p class="text-gray-900 font-bold text-sm tracking-tight leading-tight">{{ user.nombre }}</p>
-                    <p class="text-gray-400 text-[10px] mt-0.5">Última act: Hoy</p>
-                  </div>
-                </div>
-                
-                <div class="bg-orange-50 border border-orange-100 px-3 py-1.5 rounded-xl flex items-center gap-1">
-                  <ion-icon [icon]="iconFlame" class="text-[#ffa500] text-sm"></ion-icon>
-                  <span class="font-bold text-orange-600 text-xs">{{ user.rachaActual }} Días</span>
-                </div>
+        <!-- ============================================== -->
+        <!-- COLUMNA IZQUIERDA (7 cols en desktop):         -->
+        <!-- Resumen de Control + Bandeja de Aprobaciones   -->
+        <!-- ============================================== -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- Tarjeta de Control General (Estilo tarjeta blanca principal de referencia) -->
+          <div class="bento-card p-6">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">
+                  Centro de Seguimiento
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Indicadores operativos en tiempo real
+                </p>
+              </div>
+
+              <button routerLink="/coach/mis-alumnos"
+                      class="h-10 w-10 rounded-full bg-slate-100 hover:bg-slate-200/70 text-slate-700 flex items-center justify-center transition-colors"
+                      title="Ver todos los alumnos">
+                <ion-icon name="arrow-up-outline" class="text-lg rotate-45"></ion-icon>
+              </button>
+            </div>
+
+            <!-- 3 Mini-indicadores limpios -->
+            <div class="grid grid-cols-3 gap-3 mt-6">
+              <div routerLink="/coach/mis-alumnos" 
+                   class="p-4 rounded-2xl bg-[#f6f8fb] hover:bg-slate-100/80 transition-colors cursor-pointer">
+                <p class="text-2xl sm:text-3xl font-bold text-slate-900">{{ totalAlumnos }}</p>
+                <p class="text-[11px] font-medium text-slate-500 mt-1">Atletas</p>
+              </div>
+
+              <div (click)="segmentoActual = 'pendientes'" 
+                   class="p-4 rounded-2xl bg-[#f6f8fb] hover:bg-slate-100/80 transition-colors cursor-pointer">
+                <p class="text-2xl sm:text-3xl font-bold text-[#1d7dfa]">{{ pendientes.length }}</p>
+                <p class="text-[11px] font-medium text-slate-500 mt-1">Pendientes</p>
+              </div>
+
+              <div (click)="segmentoActual = 'ranking'" 
+                   class="p-4 rounded-2xl bg-[#f6f8fb] hover:bg-slate-100/80 transition-colors cursor-pointer">
+                <p class="text-2xl sm:text-3xl font-bold"
+                   [ngClass]="alumnosEnRiesgo.length > 0 ? 'text-rose-500' : 'text-emerald-600'">
+                  {{ alumnosEnRiesgo.length }}
+                </p>
+                <p class="text-[11px] font-medium text-slate-500 mt-1">En riesgo</p>
               </div>
             </div>
           </div>
 
-          <div *ngIf="alumnosEnRiesgo.length > 0" class="mb-4">
-            <div class="flex items-center gap-1.5 px-2 mb-3">
-              <ion-icon [icon]="iconAlert" class="text-red-500 text-sm"></ion-icon>
-              <h3 class="text-[10px] font-bold text-red-500 uppercase tracking-widest">Zona Fría (En Riesgo de Deserción)</h3>
-            </div>
-            
-            <div class="space-y-3">
-              <div *ngFor="let user of alumnosEnRiesgo" class="flex items-center justify-between p-3.5 rounded-2xl bg-red-50/50 border border-red-100">
-                <div class="flex items-center gap-3">
-                  <img [src]="user.foto || 'https://ui-avatars.com/api/?name=' + user.nombre" class="h-10 w-10 rounded-full object-cover grayscale opacity-80 border border-white shadow-sm">
-                  <div>
-                    <p class="text-gray-900 font-bold text-sm tracking-tight leading-tight">{{ user.nombre }}</p>
-                    <p class="text-red-500/80 font-bold text-[10px] mt-0.5">Inactivo por {{ user.diasInactivo }} días</p>
-                  </div>
-                </div>
-                
-                <button (click)="contactarAlumno(user)" class="h-8 w-8 bg-white border border-gray-200 rounded-full flex items-center justify-center shadow-sm active:scale-90 transition-transform">
-                  <ion-icon [icon]="iconChat" class="text-green-600 text-lg"></ion-icon>
+          <!-- Bandeja de Actividad (Pendientes vs Rendimiento) -->
+          <div id="seccion-actividad" class="bento-card p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 class="text-base sm:text-lg font-semibold text-slate-900">
+                  {{ segmentoActual === 'pendientes' ? 'Validación de entrenamientos' : 'Rendimiento de atletas' }}
+                </h2>
+                <p class="text-xs text-slate-400">
+                  {{ segmentoActual === 'pendientes' ? 'Otorga XP al confirmar sesiones completadas' : 'Consistencia y alertas de inactividad' }}
+                </p>
+              </div>
+
+              <!-- Selector minimalista -->
+              <div class="inline-flex bg-[#f2f5f9] p-1 rounded-full self-start sm:self-auto">
+                <button (click)="segmentoActual = 'pendientes'"
+                        class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all"
+                        [ngClass]="segmentoActual === 'pendientes' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'">
+                  Pendientes ({{ pendientes.length }})
+                </button>
+                <button (click)="segmentoActual = 'ranking'"
+                        class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all"
+                        [ngClass]="segmentoActual === 'ranking' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'">
+                  Consistencia
                 </button>
               </div>
             </div>
+
+            <!-- TAB 1: PENDIENTES DE APROBACIÓN -->
+            <div *ngIf="segmentoActual === 'pendientes'" class="space-y-3">
+              <div *ngIf="pendientes.length === 0" class="py-12 text-center">
+                <div class="h-12 w-12 rounded-2xl bg-[#f6f8fb] text-slate-400 flex items-center justify-center mx-auto mb-3">
+                  <ion-icon name="checkmark-done-outline" class="text-2xl"></ion-icon>
+                </div>
+                <p class="text-sm font-semibold text-slate-700">Todo al día</p>
+                <p class="text-xs text-slate-400 mt-1">No tienes entrenamientos pendientes por revisar.</p>
+              </div>
+
+              <div *ngFor="let item of pendientes" 
+                   class="p-4 rounded-2xl bg-[#f8fafc] border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:bg-white hover:shadow-xs">
+                <div class="flex items-center gap-3.5">
+                  <img [src]="item.foto" class="h-11 w-11 rounded-full object-cover ring-2 ring-white shadow-xs shrink-0">
+                  <div>
+                    <h3 class="text-sm font-semibold text-slate-900">{{ item.usuario }}</h3>
+                    <p class="text-xs text-slate-500">{{ item.actividad }}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                      <ion-icon name="time-outline"></ion-icon> Hace {{ item.fecha }} · +{{ item.xpReclamada }} XP
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-end sm:self-center">
+                  <button (click)="rechazar(item)" 
+                          class="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-colors">
+                    Rechazar
+                  </button>
+                  <button (click)="autorizar(item)" 
+                          class="px-4 py-2 rounded-full sky-pill text-xs font-semibold text-white shadow-xs hover:opacity-95 active:scale-95 transition-all">
+                    Aprobar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: CONSISTENCIA Y ZONA FRÍA -->
+            <div *ngIf="segmentoActual === 'ranking'" class="space-y-5">
+              <div *ngIf="totalAlumnos === 0" class="py-10 text-center">
+                <p class="text-sm font-semibold text-slate-700">Aún no tienes atletas vinculados</p>
+                <p class="text-xs text-slate-400 mt-1">Comparte tu código de equipo desde el módulo Accesos.</p>
+              </div>
+
+              <!-- Rachas activas -->
+              <div *ngIf="alumnosTop.length > 0" class="space-y-2.5">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Mayor constancia
+                </p>
+                <div *ngFor="let user of alumnosTop; let i = index" 
+                     class="p-3.5 rounded-2xl bg-[#f8fafc] flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold text-slate-400 w-4">{{ i + 1 }}</span>
+                    <img [src]="user.foto || 'https://ui-avatars.com/api/?name=' + user.nombre + '&background=e2e8f0&color=0f172a'" 
+                         class="h-10 w-10 rounded-full object-cover">
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900 leading-tight">{{ user.nombre }}</p>
+                      <p class="text-[11px] text-slate-400 mt-0.5">Activo recientemente</p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-slate-700">
+                      {{ user.rachaActual }} días
+                    </span>
+                    <button (click)="abrirChatConAlumno(user)"
+                            class="h-8 w-8 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-[#1d7dfa] flex items-center justify-center transition-colors"
+                            title="Enviar mensaje interno">
+                      <ion-icon name="chatbubble-outline" class="text-sm"></ion-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Zona Fría (En riesgo) -->
+              <div *ngIf="alumnosEnRiesgo.length > 0" class="space-y-2.5 pt-2">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-rose-500">
+                  Requieren seguimiento (3+ días inactivos)
+                </p>
+                <div *ngFor="let user of alumnosEnRiesgo" 
+                     class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <img [src]="user.foto || 'https://ui-avatars.com/api/?name=' + user.nombre + '&background=ffe4e6&color=be123c'" 
+                         class="h-10 w-10 rounded-full object-cover">
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900 leading-tight">{{ user.nombre }}</p>
+                      <p class="text-[11px] font-medium text-rose-600 mt-0.5">
+                        Inactivo por {{ user.diasInactivo }} días
+                      </p>
+                    </div>
+                  </div>
+
+                  <button (click)="abrirChatConAlumno(user)"
+                          class="px-3.5 py-1.5 rounded-full bg-white border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-600 hover:text-white transition-colors flex items-center gap-1.5">
+                    <ion-icon name="chatbubble-outline" class="text-xs"></ion-icon>
+                    <span>Escribir</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
-        </ng-container>
-      </div>
+        </div>
 
+        <!-- ============================================== -->
+        <!-- COLUMNA DERECHA (5 cols en desktop):           -->
+        <!-- Accesos Rápidos (2x2) + Chat Directo Atletas   -->
+        <!-- ============================================== -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- Grid 2x2 de Herramientas de Gestión (Inspirado en las cards inferiores de la referencia) -->
+          <div class="grid grid-cols-2 gap-4">
+            
+            <div routerLink="/coach/rutinas" class="bento-card p-5 cursor-pointer group flex flex-col justify-between min-h-[148px]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-400">Planes</span>
+                <div class="h-9 w-9 rounded-full sky-pill text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <ion-icon [icon]="iconClipboard" class="text-base"></ion-icon>
+                </div>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Rutinas</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Crear y asignar</p>
+              </div>
+            </div>
+
+            <div routerLink="/coach/dietas" class="bento-card p-5 cursor-pointer group flex flex-col justify-between min-h-[148px]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-400">Nutrición</span>
+                <div class="h-9 w-9 rounded-full bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors">
+                  <ion-icon [icon]="iconRestaurant" class="text-base"></ion-icon>
+                </div>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Dietas</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Plantillas base</p>
+              </div>
+            </div>
+
+            <div routerLink="/coach/ejercicios" class="bento-card p-5 cursor-pointer group flex flex-col justify-between min-h-[148px]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-400">Catálogo</span>
+                <div class="h-9 w-9 rounded-full bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors">
+                  <ion-icon [icon]="iconBarbell" class="text-base"></ion-icon>
+                </div>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Biblioteca</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Ejercicios y técnica</p>
+              </div>
+            </div>
+
+            <div routerLink="/coach/equipos" class="bento-card p-5 cursor-pointer group flex flex-col justify-between min-h-[148px]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-400">Registro</span>
+                <div class="h-9 w-9 rounded-full bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white flex items-center justify-center transition-colors">
+                  <ion-icon [icon]="iconKey" class="text-base"></ion-icon>
+                </div>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Accesos</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Códigos de equipo</p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Módulo de Chat Directo del Coach con sus Atletas -->
+          <div class="bento-card p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-base font-semibold text-slate-900">Mensajes directos</h2>
+                <p class="text-xs text-slate-400">Conversación interna sin salir de la app</p>
+              </div>
+              <span *ngIf="mensajesSinLeer > 0" 
+                    class="px-2.5 py-1 rounded-full bg-blue-50 text-[#1d7dfa] text-[11px] font-semibold">
+                {{ mensajesSinLeer }} nuevos
+              </span>
+            </div>
+
+            <div *ngIf="todosLosAlumnos.length === 0" class="py-6 text-center">
+              <p class="text-xs text-slate-400">Cuando tengas alumnos registrados podrás chatear con ellos aquí.</p>
+            </div>
+
+            <div *ngIf="todosLosAlumnos.length > 0" class="space-y-2.5">
+              <div *ngFor="let alumno of todosLosAlumnos | slice:0:5"
+                   (click)="abrirChatConAlumno(alumno)"
+                   class="p-3 rounded-2xl bg-[#f8fafc] hover:bg-white border border-transparent hover:border-slate-200/80 flex items-center justify-between gap-3 cursor-pointer transition-all group">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <img [src]="alumno.foto || 'https://ui-avatars.com/api/?name=' + alumno.nombre + '&background=e2e8f0&color=0f172a'" 
+                         class="h-10 w-10 rounded-full object-cover">
+                    <span *ngIf="alumno.tieneMensajesNuevos" 
+                          class="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#1d7dfa] ring-2 ring-white"></span>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-900 truncate">{{ alumno.nombre }}</p>
+                    <p class="text-xs truncate"
+                       [ngClass]="alumno.tieneMensajesNuevos ? 'text-[#1d7dfa] font-medium' : 'text-slate-400'">
+                      {{ alumno.ultimoMensaje || 'Abrir sala de chat' }}
+                    </p>
+                  </div>
+                </div>
+
+                <ion-icon name="chevron-forward-outline" 
+                          class="text-slate-300 group-hover:text-slate-700 shrink-0 transition-transform group-hover:translate-x-0.5"></ion-icon>
+              </div>
+            </div>
+
+            <button *ngIf="todosLosAlumnos.length > 5"
+                    routerLink="/coach/mis-alumnos"
+                    class="w-full mt-4 py-2.5 rounded-full bg-[#f2f5f9] hover:bg-slate-200/70 text-xs font-semibold text-slate-700 transition-colors">
+              Ver todos los atletas ({{ todosLosAlumnos.length }})
+            </button>
+          </div>
+
+        </div>
+
+      </div>
     </div>
+
   </div>
 </ion-content>

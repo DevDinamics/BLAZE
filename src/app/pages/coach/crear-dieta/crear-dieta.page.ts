@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
+import { take } from 'rxjs/operators';
 import {
   IonContent, IonHeader, IonToolbar, IonIcon, IonFooter, IonModal,
   NavController, ToastController, LoadingController
@@ -9,25 +10,22 @@ import {
 import { addIcons } from 'ionicons';
 import {
   arrowBackOutline, saveOutline, addOutline, trashOutline, restaurantOutline,
-  flameOutline, waterOutline, leafOutline, chevronDownOutline, closeCircleOutline,
-  addCircleOutline, personOutline, closeOutline, pencilOutline, fastFoodOutline,
-  calculatorOutline, checkmarkCircleOutline, person, checkmarkCircle,
-  barbellOutline, syncOutline, flashOutline // ✅ Íconos nuevos integrados
+  flameOutline, leafOutline, chevronDownOutline, closeCircleOutline,
+  addCircleOutline, personOutline, calculatorOutline, checkmarkCircleOutline,
+  person, checkmarkCircle, barbellOutline, syncOutline, flashOutline
 } from 'ionicons/icons';
 
 import {
   Firestore, collection, query, where, getDocs, addDoc, writeBatch, doc, updateDoc,
-  serverTimestamp       
+  serverTimestamp
 } from '@angular/fire/firestore';
 import { AuthService } from 'src/app/services/auth';
 import { Subscription } from 'rxjs';
 
-// ============================================================
-// ✅ INTERFACES
-// ============================================================
 interface Alumno {
   uid: string;
   nombre: string;
+  foto?: string;
 }
 
 interface Alimento {
@@ -66,15 +64,15 @@ interface TempAlimento {
 }
 
 const IMAGENES_POR_COMIDA: Record<string, string> = {
-  desayuno:    'https://images.unsplash.com/photo-1494390248081-4e521a5940db?auto=format&fit=crop&w=500&q=80',
-  almuerzo:    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80',
-  comida:      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80',
-  cena:        'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=500&q=80',
-  snack:       'https://images.unsplash.com/photo-1559181567-c3190ca9be35?auto=format&fit=crop&w=500&q=80',
-  merienda:    'https://images.unsplash.com/photo-1559181567-c3190ca9be35?auto=format&fit=crop&w=500&q=80',
-  'pre-entreno': 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=500&q=80',
+  desayuno:       'https://images.unsplash.com/photo-1494390248081-4e521a5940db?auto=format&fit=crop&w=500&q=80',
+  almuerzo:       'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80',
+  comida:         'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=80',
+  cena:           'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=500&q=80',
+  snack:          'https://images.unsplash.com/photo-1559181567-c3190ca9be35?auto=format&fit=crop&w=500&q=80',
+  merienda:       'https://images.unsplash.com/photo-1559181567-c3190ca9be35?auto=format&fit=crop&w=500&q=80',
+  'pre-entreno':  'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=500&q=80',
   'post-entreno': 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=500&q=80',
-  default:     'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=500&q=80'
+  default:        'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=500&q=80'
 };
 
 @Component({
@@ -115,16 +113,14 @@ export class CrearDietaPage implements OnInit, OnDestroy {
 
   objetivos = ['Bajar Grasa', 'Aumentar Músculo', 'Mantenimiento', 'Rendimiento Deportivo'];
 
-  // Modales de control
-  mostrarModalComida   = false;
-  tempNombreComida     = '';
+  mostrarModalComida = false;
+  tempNombreComida   = '';
 
-  mostrarModalAlimento       = false;
+  mostrarModalAlimento     = false;
   tempAlimento: TempAlimento = { nombre: '', cantidad: '', kcal: null, prote: null, carbs: null, grasa: null };
-  indiceComidaParaAlimento   = -1;
+  indiceComidaParaAlimento = -1;
 
-  // ✅ Variables de control para los nuevos modales Premium
-  mostrarModalDestino = false;
+  mostrarModalDestino  = false;
   mostrarModalObjetivo = false;
 
   constructor(
@@ -135,27 +131,28 @@ export class CrearDietaPage implements OnInit, OnDestroy {
   ) {
     addIcons({
       arrowBackOutline, saveOutline, addOutline, trashOutline, restaurantOutline,
-      flameOutline, waterOutline, leafOutline, chevronDownOutline, closeCircleOutline,
-      addCircleOutline, personOutline, closeOutline, pencilOutline, fastFoodOutline,
-      calculatorOutline, checkmarkCircleOutline, person, checkmarkCircle,
-      barbellOutline, syncOutline, flashOutline
+      flameOutline, leafOutline, chevronDownOutline, closeCircleOutline,
+      addCircleOutline, personOutline, calculatorOutline, checkmarkCircleOutline,
+      person, checkmarkCircle, barbellOutline, syncOutline, flashOutline
     });
 
     const nav = this.router.getCurrentNavigation();
-    if (nav?.extras?.state?.['plantilla']) {
-      const tpl  = nav.extras.state['plantilla'];
+    const state = nav?.extras?.state || history.state;
+
+    if (state?.['plantilla']) {
+      const tpl  = state['plantilla'];
       const data = tpl.rawDoc;
 
-      this.idDietaEdicion = nav.extras.state['esEdicion'] ? tpl.id : null;
+      this.idDietaEdicion = state['esEdicion'] ? tpl.id : null;
 
-      this.plan.nombre       = data.nombrePlan;
-      this.plan.objetivo     = data.objetivo;
+      this.plan.nombre       = data.nombrePlan || '';
+      this.plan.objetivo     = data.objetivo || 'Bajar Grasa';
       this.plan.alumnoId     = data.alumnoId || 'PLANTILLA';
-      this.plan.metaCalorias = data.metas.calorias;
-      this.plan.metaProte    = data.metas.proteina;
-      this.plan.metaCarbs    = data.metas.carbos;
-      this.plan.metaGrasa    = data.metas.grasa;
-      this.plan.metaAgua     = data.metas.agua || 3000;
+      this.plan.metaCalorias = data.metas?.calorias || 2500;
+      this.plan.metaProte    = data.metas?.proteina || 200;
+      this.plan.metaCarbs    = data.metas?.carbos || 250;
+      this.plan.metaGrasa    = data.metas?.grasa || 80;
+      this.plan.metaAgua     = data.metas?.agua || 3000;
 
       if (data.comidasBase) {
         this.comidas = JSON.parse(JSON.stringify(data.comidasBase));
@@ -164,9 +161,11 @@ export class CrearDietaPage implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.route.queryParams.subscribe(params => {
+    this.route.queryParams.pipe(take(1)).subscribe(params => {
       if (params['preselectAlumno']) {
         this.plan.alumnoId = params['preselectAlumno'];
+      } else if (params['modo'] === 'plantilla') {
+        this.plan.alumnoId = 'PLANTILLA';
       }
     });
 
@@ -187,22 +186,26 @@ export class CrearDietaPage implements OnInit, OnDestroy {
       const q = query(
         collection(this.firestore, 'usuarios'),
         where('coachId', '==', coachId),
-        where('rol', 'in', ['alumno', 'atleta']) 
+        where('rol', 'in', ['alumno', 'atleta'])
       );
       
       const snapshot = await getDocs(q);
-      
-      this.misAlumnos = snapshot.docs.map(d => ({
-        uid:    d.id,
-        nombre: d.data()['nombre'] as string
-      }));
-    } catch (error) { console.error(error); }
+      this.misAlumnos = snapshot.docs.map(d => {
+        const data = d.data();
+        return {
+          uid: d.id,
+          nombre: `${data['nombre'] || ''} ${data['apellido'] || ''}`.trim() || 'Atleta',
+          foto: data['foto'] || ''
+        };
+      });
+    } catch (error) {
+      console.error('Error cargando alumnos:', error);
+    }
   }
 
   regresar() { this.navCtrl.back(); }
 
-  // ── ✅ MODAL DESTINO DEL PLAN (APPLE STYLE) ────────────────────
-  abrirModalDestino() { this.mostrarModalDestino = true; }
+  abrirModalDestino()  { this.mostrarModalDestino = true; }
   cerrarModalDestino() { this.mostrarModalDestino = false; }
 
   seleccionarDestino(id: string) {
@@ -211,13 +214,12 @@ export class CrearDietaPage implements OnInit, OnDestroy {
   }
 
   obtenerNombreAlumnoSeleccionado(): string {
-    if (this.plan.alumnoId === 'PLANTILLA') return 'Guardar como Plantilla';
+    if (this.plan.alumnoId === 'PLANTILLA') return 'Guardar como plantilla base';
     const alumno = this.misAlumnos.find(a => a.uid === this.plan.alumnoId);
-    return alumno ? alumno.nombre : 'Seleccionar Destino';
+    return alumno ? alumno.nombre : 'Seleccionar atleta';
   }
 
-  // ── ✅ MODAL OBJETIVO (APPLE STYLE) ────────────────────────────
-  abrirModalObjetivo() { this.mostrarModalObjetivo = true; }
+  abrirModalObjetivo()  { this.mostrarModalObjetivo = true; }
   cerrarModalObjetivo() { this.mostrarModalObjetivo = false; }
 
   seleccionarObjetivo(obj: string) {
@@ -235,13 +237,12 @@ export class CrearDietaPage implements OnInit, OnDestroy {
     }
   }
 
-  // ── MODAL COMIDA ──────────────────────────────────────────
-  agregarComida()      { this.tempNombreComida = ''; this.mostrarModalComida = true; }
-  cerrarModalComida()  { this.mostrarModalComida = false; }
+  agregarComida()     { this.tempNombreComida = ''; this.mostrarModalComida = true; }
+  cerrarModalComida() { this.mostrarModalComida = false; }
 
   confirmarNuevaComida() {
     if (!this.tempNombreComida.trim()) {
-      this.mostrarToast('Por favor escribe un nombre.', 'warning');
+      this.mostrarToast('Escribe un nombre para el tiempo de comida', 'warning');
       return;
     }
     this.comidas.push({ nombre: this.tempNombreComida.trim(), hora: '12:00', alimentos: [] });
@@ -250,25 +251,37 @@ export class CrearDietaPage implements OnInit, OnDestroy {
 
   eliminarComida(index: number) { this.comidas.splice(index, 1); }
 
-  // ── MODAL ALIMENTO ────────────────────────────────────────
   agregarAlimento(indexComida: number) {
     this.indiceComidaParaAlimento = indexComida;
     this.tempAlimento = { nombre: '', cantidad: '', kcal: null, prote: null, carbs: null, grasa: null };
     this.mostrarModalAlimento = true;
   }
 
-  cerrarModalAlimento() { this.mostrarModalAlimento = false; this.indiceComidaParaAlimento = -1; }
+  cerrarModalAlimento() {
+    this.mostrarModalAlimento = false;
+    this.indiceComidaParaAlimento = -1;
+  }
+
+  // Auto-calcula kcal en tiempo real al escribir gramos de P/C/G
+  recalcularKcalAlimento() {
+    const p = Number(this.tempAlimento.prote) || 0;
+    const c = Number(this.tempAlimento.carbs) || 0;
+    const g = Number(this.tempAlimento.grasa) || 0;
+    if (p > 0 || c > 0 || g > 0) {
+      this.tempAlimento.kcal = Math.round((p * 4) + (c * 4) + (g * 9));
+    }
+  }
 
   confirmarNuevoAlimento() {
     const d = this.tempAlimento;
     if (!d.nombre.trim()) {
-      this.mostrarToast('Falta el nombre del alimento.', 'warning');
+      this.mostrarToast('Ingresa el nombre del alimento', 'warning');
       return;
     }
     if (this.indiceComidaParaAlimento !== -1) {
       this.comidas[this.indiceComidaParaAlimento].alimentos.push({
         nombre:   d.nombre.trim(),
-        cantidad: d.cantidad || '1 porción',
+        cantidad: d.cantidad.trim() || '1 porción',
         kcal:     Number(d.kcal)  || 0,
         prote:    Number(d.prote) || 0,
         carbs:    Number(d.carbs) || 0,
@@ -282,7 +295,6 @@ export class CrearDietaPage implements OnInit, OnDestroy {
     this.comidas[iComida].alimentos.splice(iAlimento, 1);
   }
 
-  // ── TOTALES ───────────────────────────────────────────────
   get totales(): { kcal: number; prote: number; carbs: number; grasa: number } {
     let kcal = 0, prote = 0, carbs = 0, grasa = 0;
     this.comidas.forEach(c =>
@@ -317,15 +329,14 @@ export class CrearDietaPage implements OnInit, OnDestroy {
     return IMAGENES_POR_COMIDA[key ?? 'default'];
   }
 
-  // ── GUARDAR ───────────────────────────────────────────────
   async guardarPlan() {
     if (!this.plan.nombre.trim()) {
-      this.mostrarToast('Ponle nombre al plan.', 'danger');
+      this.mostrarToast('Asigna un nombre al plan', 'danger');
       return;
     }
 
     if (this.comidas.length === 0) {
-      this.mostrarToast('Agrega al menos una comida al plan.', 'warning');
+      this.mostrarToast('Agrega al menos un tiempo de comida', 'warning');
       return;
     }
 
@@ -348,13 +359,13 @@ export class CrearDietaPage implements OnInit, OnDestroy {
         });
 
         return {
-          tipo:      c.nombre,
-          hora:      c.hora || '12:00',
-          nombre:    nombres.join(', ') || 'Libre',
-          calorias:  kcal,
-          macros:    `${p}g P • ${carbs}g C • ${g}g G`,
-          macrosNum: { proteina: p, carbos: carbs, grasa: g },
-          imagen:    this.getImagenComida(c.nombre),
+          tipo:       c.nombre,
+          hora:       c.hora || '12:00',
+          nombre:     nombres.join(', ') || 'Libre',
+          calorias:   kcal,
+          macros:     `${p}g P • ${carbs}g C • ${g}g G`,
+          macrosNum:  { proteina: p, carbos: carbs, grasa: g },
+          imagen:     this.getImagenComida(c.nombre),
           completado: false
         };
       });
@@ -374,7 +385,7 @@ export class CrearDietaPage implements OnInit, OnDestroy {
           grasa:    this.plan.metaGrasa,
           agua:     this.plan.metaAgua
         },
-        comidas:    comidasFormateadas,
+        comidas:     comidasFormateadas,
         comidasBase: this.comidas
       };
 
@@ -398,20 +409,20 @@ export class CrearDietaPage implements OnInit, OnDestroy {
       }
 
       loading.dismiss();
-      this.mostrarToast('Plan guardado exitosamente ✅', 'success');
+      this.mostrarToast('Plan nutricional guardado con éxito', 'success');
       this.navCtrl.back();
 
     } catch (error) {
       console.error(error);
       loading.dismiss();
-      this.mostrarToast('Error al guardar. Intenta de nuevo.', 'danger');
+      this.mostrarToast('Error al guardar el plan', 'danger');
     }
   }
 
   async mostrarToast(m: string, c: string) {
     const toast = await this.toastCtrl.create({
       message:  m,
-      duration: 2500,
+      duration: 2400,
       color:    c,
       mode:     'ios',
       position: 'top'

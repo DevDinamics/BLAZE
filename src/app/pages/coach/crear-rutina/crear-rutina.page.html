@@ -1,342 +1,457 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar style="--background: #ffffff;">
-    <div class="px-4 pt-4 pb-2 flex items-center gap-4">
-      <button (click)="regresar()" class="h-10 w-10 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-black active:scale-95 transition-transform hover:bg-gray-100 shadow-sm">
-        <ion-icon [icon]="iconArrowBack"></ion-icon>
-      </button>
+  <ion-toolbar class="glass-toolbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-4 poppins-font">
       
-      <div>
-        <h1 class="text-xl font-black text-black tracking-tight leading-none">
-          <span *ngIf="esModoPlantilla">Creador de Plantillas</span>
-          <span *ngIf="!esModoPlantilla">Nuevo Plan</span>
-        </h1>
-        <p class="text-gray-500 text-xs font-medium mt-0.5">
-          {{ esModoPlantilla ? 'Crea una Plantilla reutilizable' : 'Diseña una rutina a medida' }}
-        </p>
+      <div class="flex items-center gap-3.5">
+        <button (click)="regresar()" 
+                class="h-10 w-10 rounded-full bg-white hover:bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-800 active:scale-95 transition-all shadow-xs">
+          <ion-icon [icon]="iconArrowBack" class="text-lg"></ion-icon>
+        </button>
+        
+        <div>
+          <span class="inline-block text-[11px] font-medium text-slate-400 leading-none">
+            {{ esModoPlantilla ? 'Librería base' : 'Planificación personalizada' }}
+          </span>
+          <h1 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight leading-tight mt-1">
+            <ng-container *ngIf="rutinaId">Editar {{ esModoPlantilla ? 'Plantilla' : 'Rutina' }}</ng-container>
+            <ng-container *ngIf="!rutinaId">{{ esModoPlantilla ? 'Nueva Plantilla' : 'Crear Rutina' }}</ng-container>
+          </h1>
+        </div>
       </div>
+
+      <!-- Botón guardar accesible también en el header en desktop -->
+      <button (click)="guardarRutina()" 
+              class="hidden sm:inline-flex sky-pill text-white px-5 py-2.5 rounded-full text-xs font-semibold items-center gap-2 shadow-xs hover:opacity-95 active:scale-95 transition-all">
+        <ion-icon [icon]="iconSave" class="text-base"></ion-icon>
+        <span>{{ rutinaId ? 'Guardar cambios' : (esModoPlantilla ? 'Guardar plantilla' : 'Asignar plan') }}</span>
+      </button>
+
     </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" style="--background: #f9fafb;">
-  <div class="min-h-full bg-[#f9fafb] px-4 pb-32 pt-4 font-sans">
+<ion-content [fullscreen]="true" class="creator-canvas">
+  <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-5 pb-32 poppins-font">
     
-    <div class="bg-white rounded-3xl border border-gray-200 p-5 space-y-6 shadow-sm">
+    <!-- Cuadrícula responsiva: 1 col móvil / 12 cols desktop -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <div *ngIf="!esModoPlantilla" (click)="abrirModalPlantillas()" class="bg-gray-50 p-4 rounded-2xl border border-dashed border-gray-300 flex justify-between items-center cursor-pointer active:bg-gray-100 transition-colors hover:border-gray-400 group">
-        <div class="flex items-center gap-3">
-          <div class="h-8 w-8 rounded-full bg-white flex items-center justify-center shadow-sm border border-gray-200">
-            <ion-icon [icon]="iconCopy" class="text-black text-sm"></ion-icon>
+      <!-- ============================================== -->
+      <!-- COLUMNA IZQUIERDA (5 cols en desktop):         -->
+      <!-- Configuración general del plan                 -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-5">
+
+        <!-- Banner o Acción rápida de plantilla -->
+        <div *ngIf="!esModoPlantilla" 
+             (click)="abrirModalPlantillas()" 
+             class="bento-card p-4 flex items-center justify-between cursor-pointer group hover:border-blue-200 transition-all">
+          <div class="flex items-center gap-3.5">
+            <div class="h-10 w-10 rounded-full bg-[#eef3f8] text-[#1d7dfa] flex items-center justify-center group-hover:scale-105 transition-transform">
+              <ion-icon [icon]="iconCopy" class="text-lg"></ion-icon>
+            </div>
+            <div>
+              <p class="text-xs sm:text-sm font-semibold text-slate-900">Importar desde plantilla</p>
+              <p class="text-[11px] text-slate-400">Carga una estructura guardada</p>
+            </div>
           </div>
-          <span class="text-black font-bold text-sm tracking-tight">Cargar desde plantilla</span>
+          <ion-icon [icon]="iconSearch" class="text-slate-400 group-hover:text-[#1d7dfa] text-lg transition-colors"></ion-icon>
         </div>
-        <ion-icon [icon]="iconSearch" class="text-gray-400"></ion-icon>
-      </div>
 
-      <div *ngIf="esModoPlantilla" class="bg-blue-50 border border-blue-100 p-4 rounded-2xl flex items-center gap-4">
-        <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center text-blue-600 shadow-sm">
+        <div *ngIf="esModoPlantilla" class="sky-banner rounded-[26px] p-5 text-white flex items-center gap-4">
+          <div class="h-11 w-11 rounded-full bg-white text-[#1d7dfa] flex items-center justify-center shrink-0">
             <ion-icon [icon]="iconDocumentText" class="text-xl"></ion-icon>
-        </div>
-        <div>
-          <p class="text-blue-700 text-sm font-bold tracking-tight">Diseñando Plantilla</p>
-          <p class="text-blue-600/70 text-xs font-medium mt-0.5">Estructura base para uso recurrente.</p>
-        </div>
-      </div>
-      
-      <div class="space-y-5">
-        
-        <div>
-          <label class="text-xs font-bold text-gray-800 mb-2 block ml-1">Nombre del Plan</label>
-          <input type="text" [(ngModel)]="rutina.nombre" placeholder="Ej: PPL Hypertrophy Phase 1" 
-                 class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3.5 px-4 text-black font-bold text-sm focus:border-black outline-none transition-colors shadow-sm">
-        </div>
-
-        <div>
-          <label class="text-xs font-bold text-gray-800 mb-2 block ml-1">Nivel de Dificultad</label>
-          <div class="grid grid-cols-3 gap-2">
-            <div *ngFor="let nivel of ['Principiante', 'Intermedio', 'Avanzado']"
-                 (click)="rutina.nivel = nivel"
-                 [class]="rutina.nivel === nivel 
-                    ? 'bg-black text-white border-black shadow-md' 
-                    : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'"
-                 class="border rounded-xl py-3 flex flex-col items-center justify-center cursor-pointer transition-all duration-200 active:scale-95 font-bold text-xs tracking-tight">
-               {{ nivel }}
-            </div>
+          </div>
+          <div>
+            <p class="text-sm font-semibold leading-tight">Modo Plantilla Base</p>
+            <p class="text-xs text-white/85 mt-0.5">Esta estructura quedará lista para reutilizar con cualquier atleta.</p>
           </div>
         </div>
 
-        <div *ngIf="!esModoPlantilla">
-          <label class="text-xs font-bold text-gray-800 mb-2 block ml-1">Alumno Asignado</label>
-          
-          <div class="relative p-4 rounded-2xl flex justify-between items-center transition-colors group overflow-hidden cursor-pointer"
-               [ngClass]="rutina.alumnoId ? 'bg-white border border-gray-200 shadow-sm' : 'bg-gray-50 border border-dashed border-gray-300 active:bg-gray-100 hover:border-gray-400'">
+        <!-- Tarjeta principal de datos -->
+        <div class="bento-card p-6 space-y-6">
+
+          <!-- Nombre del plan -->
+          <div>
+            <label class="text-xs font-semibold text-slate-700 mb-2 block">Nombre del plan</label>
+            <input type="text" 
+                   [(ngModel)]="rutina.nombre" 
+                   placeholder="Ej. Hipertrofia PPL · Fase 1" 
+                   class="w-full bg-[#f6f8fb] focus:bg-white border border-slate-200/80 focus:border-[#1d7dfa] rounded-2xl py-3.5 px-4 text-slate-900 font-medium text-sm outline-none transition-all">
+          </div>
+
+          <!-- Nivel de dificultad -->
+          <div>
+            <label class="text-xs font-semibold text-slate-700 mb-2 block">Nivel de dificultad</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button *ngFor="let nivel of ['Principiante', 'Intermedio', 'Avanzado']"
+                      type="button"
+                      (click)="rutina.nivel = nivel"
+                      class="py-2.5 px-2 rounded-full text-xs font-semibold transition-all active:scale-95"
+                      [ngClass]="rutina.nivel === nivel 
+                        ? 'sky-pill text-white shadow-xs' 
+                        : 'bg-[#f6f8fb] text-slate-500 hover:bg-slate-200/60 hover:text-slate-800'">
+                {{ nivel }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Alumno asignado (solo si no es plantilla) -->
+          <div *ngIf="!esModoPlantilla">
+            <label class="text-xs font-semibold text-slate-700 mb-2 block">Atleta asignado</label>
             
-            <div class="flex items-center gap-3 relative z-10 pointer-events-none">
-              <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center shadow-sm border border-gray-200 overflow-hidden shrink-0">
-                <ion-icon *ngIf="!rutina.alumnoId" [icon]="iconPerson" class="text-gray-400 text-lg"></ion-icon>
-                <ng-container *ngIf="rutina.alumnoId">
-                  <ng-container *ngFor="let a of alumnos">
-                    <img *ngIf="a.uid === rutina.alumnoId" [src]="a.foto || 'https://ui-avatars.com/api/?name=' + a.nombre + '&background=f9fafb&color=f57c00&font-weight=bold'" class="w-full h-full object-cover">
-                  </ng-container>
-                </ng-container>
-              </div>
+            <div (click)="abrirModalAlumnos()"
+                 class="p-3.5 rounded-2xl flex items-center justify-between cursor-pointer transition-all border"
+                 [ngClass]="rutina.alumnoId 
+                   ? 'bg-white border-slate-200 hover:border-slate-300 shadow-2xs' 
+                   : 'bg-[#f6f8fb] border-dashed border-slate-300 hover:border-[#1d7dfa]'">
               
-              <div class="flex flex-col">
-                <span *ngIf="!rutina.alumnoId" class="text-gray-600 font-bold text-sm tracking-tight">Asignar a un alumno...</span>
-                <ng-container *ngIf="rutina.alumnoId">
-                  <ng-container *ngFor="let a of alumnos">
-                    <span *ngIf="a.uid === rutina.alumnoId" class="text-black font-bold text-[15px] tracking-tight">{{ a.nombre }}</span>
-                  </ng-container>
-                  <span class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-0.5">Toca para cambiar</span>
-                </ng-container>
-              </div>
-            </div>
-
-            <ion-icon [icon]="iconChevronDown" class="text-gray-400 relative z-10 pointer-events-none"></ion-icon>
-            <div class="absolute inset-0 w-full h-full z-20" (click)="abrirModalAlumnos()"></div>
-          </div>
-        </div>
-
-        <div>
-          <div class="flex justify-between items-center mb-4 pl-1">
-             <label class="text-sm font-black text-gray-800 tracking-tight">Duración</label>
-             <span class="text-white font-bold text-xs bg-[#f57c00] px-3 py-1.5 rounded-lg shadow-sm">
-               {{ rutina.semanas }} Semanas
-             </span>
-          </div>
-          
-          <div class="bg-white rounded-3xl border border-gray-100 px-5 py-6 shadow-sm">
-            <div class="flex items-center gap-4">
-              <span class="text-xs text-gray-400 font-bold w-4 text-center">4</span>
-              
-              <!-- 🎯 Contenedor alineado con flex -->
-              <div class="relative w-full h-6 flex items-center">
-                <div class="absolute w-full h-2.5 bg-[#f1f5f9] rounded-full z-0"></div>
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center border border-slate-200/80 overflow-hidden shrink-0">
+                  <ion-icon *ngIf="!rutina.alumnoId" [icon]="iconPerson" class="text-slate-400 text-lg"></ion-icon>
+                  <img *ngIf="rutina.alumnoId" 
+                       [src]="alumnoSeleccionado?.foto || 'https://ui-avatars.com/api/?name=' + (alumnoSeleccionado?.nombre || 'A') + '&background=eef3f8&color=1d7dfa&font-weight=bold'" 
+                       class="w-full h-full object-cover">
+                </div>
                 
-                <div class="absolute h-2.5 bg-[#f57c00] rounded-full z-0 transition-all duration-300 ease-out" 
-                     [style.width]="((rutina.semanas - 4) / 8) * 100 + '%'"></div>
+                <div class="min-w-0">
+                  <p *ngIf="!rutina.alumnoId" class="text-slate-600 font-semibold text-xs sm:text-sm truncate">
+                    Seleccionar atleta...
+                  </p>
+                  <ng-container *ngIf="rutina.alumnoId">
+                    <p class="text-slate-900 font-semibold text-sm truncate">
+                      {{ alumnoSeleccionado?.nombre || 'Atleta seleccionado' }}
+                    </p>
+                    <p class="text-[11px] text-[#1d7dfa] font-medium">Toca para cambiar</p>
+                  </ng-container>
+                </div>
+              </div>
 
-                <div class="absolute w-full flex items-center justify-between px-[2px] z-0 pointer-events-none">
-                  <div *ngFor="let tick of [4,5,6,7,8,9,10,11,12]" 
-                       class="h-[10px] w-[10px] rounded-full transition-colors duration-300 border-[2px]"
-                       [ngClass]="rutina.semanas >= tick ? 'bg-[#f57c00] border-[#f57c00]' : 'bg-white border-[#e2e8f0]'">
+              <ion-icon [icon]="iconChevronDown" class="text-slate-400 shrink-0"></ion-icon>
+            </div>
+          </div>
+
+          <!-- Duración en semanas (Slider limpio con acento azul cielo) -->
+          <div>
+            <div class="flex justify-between items-center mb-3">
+              <label class="text-xs font-semibold text-slate-700">Duración del ciclo</label>
+              <span class="text-white font-semibold text-xs sky-pill px-3 py-1 rounded-full">
+                {{ rutina.semanas }} semanas
+              </span>
+            </div>
+            
+            <div class="bg-[#f6f8fb] rounded-2xl px-4 py-5 border border-slate-200/60">
+              <div class="flex items-center gap-3.5">
+                <span class="text-xs text-slate-400 font-semibold w-4 text-center">4</span>
+                
+                <div class="relative w-full h-6 flex items-center">
+                  <div class="absolute w-full h-2 bg-slate-200/80 rounded-full z-0"></div>
+                  
+                  <div class="absolute h-2 bg-[#1d7dfa] rounded-full z-0 transition-all duration-200" 
+                       [style.width]="((rutina.semanas - 4) / 8) * 100 + '%'"></div>
+
+                  <div class="absolute w-full flex items-center justify-between px-[2px] z-0 pointer-events-none">
+                    <div *ngFor="let tick of [4,5,6,7,8,9,10,11,12]" 
+                         class="h-2.5 w-2.5 rounded-full transition-colors duration-200 border-2"
+                         [ngClass]="rutina.semanas >= tick ? 'bg-[#1d7dfa] border-[#1d7dfa]' : 'bg-white border-slate-300'">
+                    </div>
                   </div>
+
+                  <input type="range" min="4" max="12" step="1" [(ngModel)]="rutina.semanas"
+                         class="absolute w-full appearance-none bg-transparent cursor-pointer z-10 m-0 h-full top-0 left-0 custom-slider">
                 </div>
 
-                <input type="range" min="4" max="12" step="1" [(ngModel)]="rutina.semanas"
-                       class="absolute w-full appearance-none bg-transparent cursor-pointer z-10 m-0 h-full top-0 left-0 custom-slider">
+                <span class="text-xs text-slate-400 font-semibold w-4 text-center">12</span>
               </div>
-
-              <span class="text-xs text-gray-400 font-bold w-4 text-center">12</span>
             </div>
           </div>
+
         </div>
       </div>
 
-      <hr class="border-gray-100 my-4">
+      <!-- ============================================== -->
+      <!-- COLUMNA DERECHA (7 cols en desktop):           -->
+      <!-- Sesiones del Ciclo + Lista de Ejercicios       -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-7 space-y-5">
 
-      <div>
-        <label class="text-xs font-bold text-gray-800 mb-3 block ml-1">Sesiones del Ciclo</label>
-        <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-2">
-          <div *ngFor="let sesion of rutina.sesiones; let i = index" 
-               (click)="sesionActivaIndex = i"
-               [ngClass]="sesionActivaIndex === i ? 'bg-black text-white border-black shadow-md' : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'"
-               class="flex-shrink-0 w-16 py-3 rounded-2xl border transition-all text-center cursor-pointer active:scale-95 flex flex-col items-center justify-center">
-            <span class="text-[9px] font-bold uppercase opacity-80 mb-0.5">Día</span>
-            <span class="text-lg font-black leading-none">{{ i + 1 }}</span>
+        <!-- Selector de días / sesiones -->
+        <div class="bento-card p-5">
+          <div class="flex items-center justify-between mb-3.5">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Sesiones del microciclo</h2>
+              <p class="text-[11px] text-slate-400">{{ rutina.sesiones.length }} días configurados</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button *ngIf="rutina.sesiones.length > 1"
+                      (click)="eliminarSesionActual()"
+                      class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold transition-colors">
+                Quitar día
+              </button>
+              <button *ngIf="rutina.sesiones.length < 7"
+                      (click)="agregarSesion()"
+                      class="px-3.5 py-1.5 rounded-full bg-[#eef3f8] hover:bg-slate-200/80 text-slate-800 text-[11px] font-semibold transition-colors flex items-center gap-1">
+                <ion-icon [icon]="iconAdd" class="text-sm"></ion-icon>
+                <span>Añadir día</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button *ngFor="let sesion of rutina.sesiones; let i = index" 
+                    type="button"
+                    (click)="sesionActivaIndex = i"
+                    class="flex-shrink-0 min-w-[68px] py-2.5 px-3 rounded-2xl border transition-all text-center cursor-pointer active:scale-95 flex flex-col items-center justify-center"
+                    [ngClass]="sesionActivaIndex === i 
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs' 
+                      : 'bg-[#f6f8fb] border-transparent text-slate-500 hover:bg-slate-200/60 hover:text-slate-800'">
+              <span class="text-[10px] font-medium opacity-75">Día</span>
+              <span class="text-base font-bold leading-tight">{{ i + 1 }}</span>
+            </button>
           </div>
         </div>
-      </div>
 
-      <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200 relative">
-        
-        <div class="flex justify-between items-center mb-6 bg-white border border-gray-200 rounded-xl px-3 shadow-sm">
-          <input type="text" [(ngModel)]="rutina.sesiones[sesionActivaIndex].nombre" 
-                 class="bg-transparent text-black font-black uppercase text-base outline-none w-full py-3 placeholder:text-gray-300"
-                 placeholder="NOMBRE DE SESIÓN">
-          <ion-icon [icon]="iconCreate" class="text-gray-400 text-lg ml-2"></ion-icon>
-        </div>
-
-        <div class="space-y-4 relative z-10">
+        <!-- Contenedor de la sesión activa -->
+        <div class="bento-card p-5 sm:p-6 space-y-5" *ngIf="rutina.sesiones[sesionActivaIndex]">
           
-          <div *ngIf="rutina.sesiones[sesionActivaIndex].ejercicios.length === 0" class="text-center py-10 border-2 border-dashed border-gray-300 rounded-2xl bg-white">
-            <ion-icon [icon]="iconBarbell" class="text-3xl text-gray-300 mb-2"></ion-icon>
-            <p class="text-gray-500 text-xs font-bold mb-3">Sesión en blanco</p>
-            <button (click)="agregarEjercicio()" class="text-black font-bold text-xs bg-gray-100 px-5 py-2.5 rounded-full hover:bg-gray-200 transition-colors shadow-sm border border-gray-200">
-              Agregar Ejercicio
+          <!-- Nombre de la sesión editable -->
+          <div class="flex items-center justify-between bg-[#f6f8fb] focus-within:bg-white border border-slate-200/80 focus-within:border-[#1d7dfa] rounded-2xl px-4 transition-all">
+            <input type="text" 
+                   [(ngModel)]="rutina.sesiones[sesionActivaIndex].nombre" 
+                   class="bg-transparent text-slate-900 font-semibold text-base outline-none w-full py-3.5 placeholder:text-slate-400"
+                   placeholder="Nombre de la sesión (ej. Día 1 · Empuje)">
+            <ion-icon [icon]="iconCreate" class="text-slate-400 text-lg ml-2 shrink-0"></ion-icon>
+          </div>
+
+          <!-- Estado vacío de la sesión -->
+          <div *ngIf="rutina.sesiones[sesionActivaIndex].ejercicios.length === 0" 
+               class="text-center py-12 px-6 border-2 border-dashed border-slate-200 rounded-3xl bg-[#f8fafc]">
+            <div class="h-12 w-12 rounded-2xl bg-white text-[#1d7dfa] flex items-center justify-center mx-auto mb-3 shadow-2xs">
+              <ion-icon [icon]="iconBarbell" class="text-2xl"></ion-icon>
+            </div>
+            <p class="text-slate-800 text-sm font-semibold">Sesión sin ejercicios</p>
+            <p class="text-slate-400 text-xs mt-1 mb-4">Selecciona movimientos desde tu biblioteca para armar este día.</p>
+            <button (click)="agregarEjercicio()" 
+                    class="sky-pill text-white font-semibold text-xs px-5 py-2.5 rounded-full shadow-xs hover:opacity-95 active:scale-95 transition-all inline-flex items-center gap-1.5">
+              <ion-icon [icon]="iconAdd" class="text-base"></ion-icon>
+              <span>Agregar ejercicios</span>
             </button>
           </div>
 
-          <div *ngFor="let ej of rutina.sesiones[sesionActivaIndex].ejercicios; let j = index" 
-               class="bg-white rounded-2xl border border-gray-200 p-4 relative shadow-sm">
+          <!-- Lista de ejercicios de la sesión -->
+          <div *ngIf="rutina.sesiones[sesionActivaIndex].ejercicios.length > 0" class="space-y-4">
             
-            <button (click)="eliminarEjercicio(j)" class="absolute top-3 right-3 text-gray-400 hover:text-red-500 p-1.5 active:scale-90 transition-transform bg-gray-50 rounded-full border border-gray-100">
-              <ion-icon [icon]="iconTrash" class="text-sm"></ion-icon>
+            <div *ngFor="let ej of rutina.sesiones[sesionActivaIndex].ejercicios; let j = index" 
+                 class="bg-[#f8fafc] rounded-3xl border border-slate-200/70 p-4 sm:p-5 relative transition-all hover:bg-white hover:shadow-xs">
+              
+              <!-- Eliminar ejercicio -->
+              <button (click)="eliminarEjercicio(j)" 
+                      title="Quitar ejercicio"
+                      class="absolute top-4 right-4 h-8 w-8 rounded-full bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-500 border border-slate-200/80 flex items-center justify-center active:scale-90 transition-all">
+                <ion-icon [icon]="iconTrash" class="text-sm"></ion-icon>
+              </button>
+
+              <!-- Info del ejercicio -->
+              <div class="flex items-center gap-3.5 mb-4 pr-10">
+                <div class="h-12 w-12 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center overflow-hidden shrink-0 p-1.5">
+                  <img [src]="ej.imagen" 
+                       *ngIf="ej.imagen" 
+                       (error)="$event.target.src='assets/logo-bn.png'"
+                       class="object-contain w-full h-full">
+                  <ion-icon [icon]="iconBarbell" *ngIf="!ej.imagen" class="text-slate-400 text-xl"></ion-icon>
+                </div>
+                <div class="min-w-0">
+                  <h4 class="text-slate-900 font-semibold text-sm sm:text-[15px] leading-snug truncate">
+                    {{ ej.nombre }}
+                  </h4>
+                  <span class="inline-block mt-1 text-[11px] text-[#1d7dfa] font-medium bg-blue-50 px-2.5 py-0.5 rounded-full">
+                    {{ ej.musculo }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Selectores Series / Reps / Descanso -->
+              <div class="grid grid-cols-3 gap-2.5 mb-3">
+                <button (click)="abrirPicker('series', j)"
+                        class="bg-white border border-slate-200/80 hover:border-[#1d7dfa] rounded-2xl py-3 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all">
+                  <span class="text-[10px] font-medium text-slate-400">Series</span>
+                  <span class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">{{ ej.series }}</span>
+                </button>
+
+                <button (click)="abrirPicker('reps', j)"
+                        class="bg-white border border-slate-200/80 hover:border-[#1d7dfa] rounded-2xl py-3 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all">
+                  <span class="text-[10px] font-medium text-slate-400">Repeticiones</span>
+                  <span class="text-base sm:text-lg font-bold text-slate-900 leading-tight">{{ ej.repsMin }}–{{ ej.repsMax }}</span>
+                </button>
+
+                <button (click)="abrirPicker('descanso', j)"
+                        class="bg-white border border-slate-200/80 hover:border-[#1d7dfa] rounded-2xl py-3 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all">
+                  <span class="text-[10px] font-medium text-slate-400">Descanso</span>
+                  <span class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">{{ ej.descanso }}s</span>
+                </button>
+              </div>
+
+              <!-- Nota técnica -->
+              <div class="relative">
+                <ion-icon [icon]="iconFlash" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></ion-icon>
+                <input type="text" 
+                       [(ngModel)]="ej.nota" 
+                       placeholder="Indicación técnica, RIR o tempo..." 
+                       class="w-full bg-white border border-slate-200/80 focus:border-[#1d7dfa] rounded-xl py-2.5 pl-9 pr-3 text-slate-800 placeholder-slate-400 text-xs outline-none transition-colors">
+              </div>
+
+            </div>
+
+            <!-- Botón agregar más ejercicios -->
+            <button (click)="agregarEjercicio()" 
+                    class="w-full py-3.5 border-2 border-dashed border-slate-300/80 hover:border-[#1d7dfa] rounded-2xl flex items-center justify-center gap-2 text-slate-600 hover:text-[#1d7dfa] bg-white/60 hover:bg-white transition-all active:scale-[0.99]">
+              <ion-icon [icon]="iconAddCircle" class="text-lg"></ion-icon>
+              <span class="font-semibold text-xs">Agregar otro ejercicio</span>
             </button>
 
-            <div class="flex items-center gap-3 mb-4 pr-8">
-              <div class="h-12 w-12 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center overflow-hidden shrink-0 p-1">
-                <img [src]="ej.imagen" 
-                     *ngIf="ej.imagen" 
-                     (error)="$event.target.src='assets/logo-bn.png'"
-                     class="object-contain w-full h-full mix-blend-multiply">
-                <ion-icon [icon]="iconBarbell" *ngIf="!ej.imagen" class="text-gray-400 text-xl"></ion-icon>
-              </div>
-              <div>
-                <h4 class="text-black font-bold text-sm leading-tight mb-1 line-clamp-1">{{ ej.nombre }}</h4>
-                <span class="text-[9px] text-gray-600 font-bold uppercase tracking-wide bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200">{{ ej.musculo }}</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2 mb-3">
-
-              <button (click)="abrirPicker('series', j)"
-                      class="bg-gray-50 border border-gray-200 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all shadow-sm hover:bg-gray-100">
-                <span class="text-[9px] font-black text-gray-400 uppercase tracking-widest">Series</span>
-                <span class="text-[22px] font-black text-black leading-tight">{{ ej.series }}</span>
-              </button>
-
-              <button (click)="abrirPicker('reps', j)"
-                      class="bg-gray-50 border border-gray-200 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all shadow-sm hover:bg-gray-100">
-                <span class="text-[9px] font-black text-gray-400 uppercase tracking-widest">Reps</span>
-                <span class="text-[18px] font-black text-black leading-tight">{{ ej.repsMin }}–{{ ej.repsMax }}</span>
-              </button>
-
-              <button (click)="abrirPicker('descanso', j)"
-                      class="bg-gray-50 border border-gray-200 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all shadow-sm hover:bg-gray-100">
-                <span class="text-[9px] font-black text-gray-400 uppercase tracking-widest">Desc (s)</span>
-                <span class="text-[22px] font-black text-black leading-tight">{{ ej.descanso }}</span>
-              </button>
-
-            </div>
-
-            <div class="relative">
-              <ion-icon [icon]="iconFlash" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></ion-icon>
-              <input type="text" [(ngModel)]="ej.nota" placeholder="Añadir nota o instrucción especial..." 
-                     class="w-full bg-white border border-gray-200 rounded-xl py-2.5 pl-8 pr-3 text-black text-xs outline-none focus:border-black transition-colors shadow-sm">
-            </div>
           </div>
-
-          <button *ngIf="rutina.sesiones[sesionActivaIndex].ejercicios.length > 0" (click)="agregarEjercicio()" 
-                  class="w-full py-4 border-2 border-dashed border-gray-300 rounded-2xl flex items-center justify-center gap-2 text-gray-500 hover:text-black hover:border-black hover:bg-gray-50 transition-all active:scale-95 bg-white">
-            <ion-icon [icon]="iconAddCircle" class="text-lg"></ion-icon>
-            <span class="font-bold text-xs">Agregar Ejercicio</span>
-          </button>
         </div>
+
       </div>
 
     </div>
   </div>
 
-  <ion-modal [isOpen]="modalPlantillasAbierto" (didDismiss)="cerrarModalPlantillas()" [initialBreakpoint]="0.85" [breakpoints]="[0, 0.85]">
+  <!-- ============================================== -->
+  <!-- MODAL: IMPORTAR PLANTILLA                      -->
+  <!-- ============================================== -->
+  <ion-modal [isOpen]="modalPlantillasAbierto" (didDismiss)="cerrarModalPlantillas()" [initialBreakpoint]="0.82" [breakpoints]="[0, 0.82]">
     <ng-template>
-      <div class="h-full bg-white px-5 pt-8">
-        <div class="flex justify-between items-center mb-6">
-          <h2 class="text-black font-black text-xl tracking-tight">Mis Plantillas</h2>
-          <button (click)="cerrarModalPlantillas()" class="text-gray-400 bg-gray-100 rounded-full h-8 w-8 flex items-center justify-center active:scale-90">
-            <ion-icon [icon]="iconClose" class="text-xl"></ion-icon>
-          </button>
-        </div>
+      <div class="h-full bg-white px-5 pt-7 poppins-font">
+        <div class="max-w-xl mx-auto h-full flex flex-col">
+          <div class="flex justify-between items-center mb-5">
+            <div>
+              <h2 class="text-slate-900 font-semibold text-lg tracking-tight">Importar plantilla</h2>
+              <p class="text-xs text-slate-400">Selecciona una estructura base para precargar las sesiones</p>
+            </div>
+            <button (click)="cerrarModalPlantillas()" class="text-slate-500 bg-slate-100 rounded-full h-9 w-9 flex items-center justify-center active:scale-90">
+              <ion-icon [icon]="iconClose" class="text-lg"></ion-icon>
+            </button>
+          </div>
 
-        <div class="bg-gray-50 rounded-2xl p-1 mb-6 border border-gray-200 flex items-center px-4 shadow-sm">
-          <ion-icon [icon]="iconSearch" class="text-gray-400"></ion-icon>
-          <input type="text" (input)="buscarPlantilla($event)" placeholder="Buscar plantilla..." class="bg-transparent w-full p-3 text-black text-sm font-medium outline-none">
-        </div>
+          <div class="bg-[#f6f8fb] rounded-full mb-5 border border-slate-200/70 flex items-center px-4">
+            <ion-icon [icon]="iconSearch" class="text-slate-400"></ion-icon>
+            <input type="text" (input)="buscarPlantilla($event)" placeholder="Buscar por nombre..." class="bg-transparent w-full py-3 px-3 text-slate-900 text-xs sm:text-sm outline-none">
+          </div>
 
-        <div class="space-y-3 overflow-y-auto h-[70%] pb-20">
-          <div *ngIf="plantillasFiltradas.length === 0" class="text-center text-gray-400 py-10 text-sm font-bold">No se encontraron plantillas</div>
-          
-          <div *ngFor="let p of plantillasFiltradas" (click)="seleccionarPlantilla(p)" 
-               class="bg-white p-4 rounded-2xl border border-gray-200 active:bg-gray-50 flex justify-between items-center cursor-pointer shadow-sm hover:border-black transition-colors">
-             <div>
-               <h3 class="text-black font-bold text-sm mb-1 line-clamp-1">{{ p.nombre.replace('(Plantilla)', '') }}</h3>
-               <div class="flex gap-2">
-                 <span class="text-[10px] text-gray-600 font-bold bg-gray-100 px-2 py-0.5 rounded border border-gray-200">{{ p.sesiones?.length || 0 }} Sesiones</span>
-                 <span class="text-[10px] text-gray-600 font-bold bg-gray-100 px-2 py-0.5 rounded border border-gray-200">{{ p.semanas }} Semanas</span>
+          <div class="space-y-2.5 overflow-y-auto flex-1 pb-16">
+            <div *ngIf="plantillasFiltradas.length === 0" class="text-center text-slate-400 py-12 text-xs font-medium">
+              No se encontraron plantillas disponibles
+            </div>
+            
+            <div *ngFor="let p of plantillasFiltradas" 
+                 (click)="seleccionarPlantilla(p)" 
+                 class="bg-[#f8fafc] hover:bg-white p-4 rounded-2xl border border-slate-200/70 hover:border-[#1d7dfa] flex justify-between items-center cursor-pointer transition-all">
+               <div class="min-w-0 pr-3">
+                 <h3 class="text-slate-900 font-semibold text-sm truncate">{{ p.nombre.replace('(Plantilla)', '').trim() }}</h3>
+                 <div class="flex gap-2 mt-1.5">
+                   <span class="text-[11px] text-slate-600 font-medium bg-white px-2.5 py-0.5 rounded-full border border-slate-200/70">
+                     {{ p.sesiones?.length || 0 }} sesiones
+                   </span>
+                   <span class="text-[11px] text-[#1d7dfa] font-medium bg-blue-50 px-2.5 py-0.5 rounded-full">
+                     {{ p.semanas || 4 }} semanas
+                   </span>
+                 </div>
                </div>
-             </div>
-             <ion-icon [icon]="iconDownload" class="text-gray-400 text-xl"></ion-icon>
+               <ion-icon [icon]="iconDownload" class="text-[#1d7dfa] text-xl shrink-0"></ion-icon>
+            </div>
           </div>
         </div>
       </div>
     </ng-template>
   </ion-modal>
 
-  <ion-modal [isOpen]="modalAlumnosAbierto" (didDismiss)="cerrarModalAlumnos()" [initialBreakpoint]="0.5" [breakpoints]="[0, 0.5, 0.85]">
+  <!-- ============================================== -->
+  <!-- MODAL: ELEGIR ALUMNO                           -->
+  <!-- ============================================== -->
+  <ion-modal [isOpen]="modalAlumnosAbierto" (didDismiss)="cerrarModalAlumnos()" [initialBreakpoint]="0.6" [breakpoints]="[0, 0.6, 0.85]">
     <ng-template>
-      <div class="h-full bg-white px-5 pt-8">
-        <div class="flex justify-between items-center mb-6">
-          <div>
-            <h2 class="text-black font-black text-xl tracking-tight">Elegir Alumno</h2>
-            <p class="text-gray-500 text-xs font-medium mt-0.5">¿A quién le asignaremos este plan?</p>
+      <div class="h-full bg-white px-5 pt-7 poppins-font">
+        <div class="max-w-xl mx-auto h-full flex flex-col">
+          <div class="flex justify-between items-center mb-5">
+            <div>
+              <h2 class="text-slate-900 font-semibold text-lg tracking-tight">Asignar atleta</h2>
+              <p class="text-slate-400 text-xs mt-0.5">Selecciona quién recibirá esta rutina</p>
+            </div>
+            <button (click)="cerrarModalAlumnos()" class="text-slate-500 bg-slate-100 rounded-full h-9 w-9 flex items-center justify-center active:scale-90">
+              <ion-icon [icon]="iconClose" class="text-lg"></ion-icon>
+            </button>
           </div>
-          <button (click)="cerrarModalAlumnos()" class="text-gray-400 bg-gray-100 rounded-full h-8 w-8 flex items-center justify-center active:scale-90">
-            <ion-icon [icon]="iconClose" class="text-xl"></ion-icon>
-          </button>
-        </div>
 
-        <div class="space-y-3 overflow-y-auto pb-10">
-          <div *ngIf="alumnos.length === 0" class="text-center text-gray-400 py-10 text-sm font-bold">No tienes alumnos registrados</div>
-          
-          <div *ngFor="let a of alumnos" (click)="seleccionarAlumno(a)" 
-               class="bg-white p-4 rounded-2xl border active:bg-gray-50 flex items-center gap-4 cursor-pointer shadow-sm transition-colors"
-               [ngClass]="rutina.alumnoId === a.uid ? 'border-black bg-gray-50' : 'border-gray-200 hover:border-gray-300'">
-             
-             <div class="h-12 w-12 rounded-full bg-white flex items-center justify-center overflow-hidden shrink-0 border border-gray-200 shadow-sm">
-               <img [src]="a.foto || 'https://ui-avatars.com/api/?name=' + a.nombre + '&background=f9fafb&color=f57c00&font-weight=bold'" class="w-full h-full object-cover">
-             </div>
-             
-             <div class="flex-1">
-               <h3 class="font-bold text-base leading-tight" [ngClass]="rutina.alumnoId === a.uid ? 'text-black' : 'text-gray-800'">{{ a.nombre }}</h3>
-               <span *ngIf="rutina.alumnoId === a.uid" class="text-[#f57c00] text-[10px] font-black uppercase tracking-widest">Seleccionado</span>
-             </div>
+          <div class="space-y-2.5 overflow-y-auto flex-1 pb-12">
+            <div *ngIf="alumnos.length === 0" class="text-center text-slate-400 py-12 text-xs font-medium">
+              Aún no tienes atletas registrados
+            </div>
+            
+            <div *ngFor="let a of alumnos" 
+                 (click)="seleccionarAlumno(a)" 
+                 class="p-3.5 rounded-2xl border flex items-center gap-3.5 cursor-pointer transition-all"
+                 [ngClass]="rutina.alumnoId === a.uid 
+                   ? 'border-[#1d7dfa] bg-blue-50/40' 
+                   : 'border-slate-200/70 bg-[#f8fafc] hover:bg-white'">
+               
+               <img [src]="a.foto || 'https://ui-avatars.com/api/?name=' + a.nombre + '&background=eef3f8&color=1d7dfa&font-weight=bold'" 
+                    class="h-11 w-11 rounded-full object-cover border border-white shadow-2xs shrink-0">
+               
+               <div class="flex-1 min-w-0">
+                 <h3 class="font-semibold text-sm text-slate-900 truncate">{{ a.nombre }} {{ a.apellido || '' }}</h3>
+                 <span *ngIf="rutina.alumnoId === a.uid" class="text-[#1d7dfa] text-[11px] font-medium">Seleccionado</span>
+               </div>
 
-             <div *ngIf="rutina.alumnoId === a.uid" class="h-6 w-6 rounded-full bg-black flex items-center justify-center">
-                <ion-icon [icon]="iconCheckmark" class="text-white text-sm"></ion-icon>
-             </div>
+               <div *ngIf="rutina.alumnoId === a.uid" class="h-6 w-6 rounded-full sky-pill flex items-center justify-center shrink-0">
+                  <ion-icon [icon]="iconCheckmark" class="text-white text-xs"></ion-icon>
+               </div>
+            </div>
           </div>
         </div>
       </div>
     </ng-template>
   </ion-modal>
 
+  <!-- ============================================== -->
+  <!-- MODAL: WHEEL PICKER ESTILO iOS                 -->
+  <!-- ============================================== -->
   <ion-modal [isOpen]="mostrarModalPicker"
              (didDismiss)="mostrarModalPicker = false"
              [initialBreakpoint]="0.44"
              [breakpoints]="[0, 0.44]">
     <ng-template>
-      <div style="height:100%; display:flex; flex-direction:column; background:#f2f2f7;">
+      <div class="poppins-font" style="height:100%; display:flex; flex-direction:column; background:#eef3f8;">
 
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px 12px; background:#f2f2f7;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px 12px; background:#eef3f8;">
           <button (click)="mostrarModalPicker = false"
-                  style="color:#007AFF; font-size:17px; font-weight:400; background:none; border:none; cursor:pointer; min-width:70px;">
+                  style="color:#64748b; font-size:15px; font-weight:500; background:none; border:none; cursor:pointer; min-width:75px; text-align:left;">
             Cancelar
           </button>
-          <span style="color:#000; font-size:17px; font-weight:600;">{{ tituloPicker }}</span>
+          <span style="color:#0f172a; font-size:16px; font-weight:600;">{{ tituloPicker }}</span>
           <button (click)="confirmarPicker()"
-                  style="color:#007AFF; font-size:17px; font-weight:600; background:none; border:none; cursor:pointer; min-width:70px; text-align:right;">
+                  style="color:#1d7dfa; font-size:15px; font-weight:600; background:none; border:none; cursor:pointer; min-width:75px; text-align:right;">
             Listo
           </button>
         </div>
 
-        <div style="height:1px; background:#c6c6c8;"></div>
+        <div style="background:#fff; margin:8px 16px 16px; border-radius:22px; overflow:hidden; display:flex; align-items:center; height:216px; position:relative; box-shadow: 0 6px 20px rgba(15,23,42,0.04);">
 
-        <div style="background:#fff; margin:12px 16px; border-radius:14px; overflow:hidden; display:flex; align-items:center; height:216px; position:relative;">
-
-          <div style="position:absolute; top:50%; left:0; right:0; height:44px; transform:translateY(-50%); border-top:1px solid #c6c6c8; border-bottom:1px solid #c6c6c8; pointer-events:none; z-index:2;"></div>
-          <div style="position:absolute; top:0; left:0; right:0; height:76px; background:linear-gradient(to bottom, rgba(255,255,255,0.96), rgba(255,255,255,0)); pointer-events:none; z-index:3;"></div>
-          <div style="position:absolute; bottom:0; left:0; right:0; height:76px; background:linear-gradient(to top, rgba(255,255,255,0.96), rgba(255,255,255,0)); pointer-events:none; z-index:3;"></div>
+          <div style="position:absolute; top:50%; left:16px; right:16px; height:44px; transform:translateY(-50%); background:#f1f5f9; border-radius:12px; pointer-events:none; z-index:1;"></div>
+          <div style="position:absolute; top:0; left:0; right:0; height:72px; background:linear-gradient(to bottom, rgba(255,255,255,0.96), rgba(255,255,255,0)); pointer-events:none; z-index:3;"></div>
+          <div style="position:absolute; bottom:0; left:0; right:0; height:72px; background:linear-gradient(to top, rgba(255,255,255,0.96), rgba(255,255,255,0)); pointer-events:none; z-index:3;"></div>
 
           <ng-container *ngIf="pickerTipo !== 'reps'">
             <div class="wheel-col" #wheelCol1
-                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory;"
+                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; position:relative; z-index:2;"
                  (scroll)="onWheelScroll($event, 1)">
               <div style="height:88px;"></div>
               <div *ngFor="let opt of pickerOpciones"
-                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.1s;"
+                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.12s;"
                    [style.fontWeight]="pickerValorSeleccionado === opt.value ? '600' : '400'"
-                   [style.color]="pickerValorSeleccionado === opt.value ? '#000' : '#8e8e93'"
-                   [style.fontSize]="pickerValorSeleccionado === opt.value ? '22px' : '20px'">
+                   [style.color]="pickerValorSeleccionado === opt.value ? '#0f172a' : '#94a3b8'"
+                   [style.fontSize]="pickerValorSeleccionado === opt.value ? '21px' : '18px'">
                 {{ opt.text }}
               </div>
               <div style="height:88px;"></div>
@@ -344,40 +459,38 @@
           </ng-container>
 
           <ng-container *ngIf="pickerTipo === 'reps'">
-
             <div class="wheel-col" #wheelCol1
-                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory;"
+                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; position:relative; z-index:2;"
                  (scroll)="onWheelScroll($event, 1)">
               <div style="height:88px;"></div>
               <div *ngFor="let opt of pickerOpciones"
-                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.1s;"
+                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.12s;"
                    [style.fontWeight]="pickerValorSeleccionado === opt.value ? '600' : '400'"
-                   [style.color]="pickerValorSeleccionado === opt.value ? '#000' : '#8e8e93'"
-                   [style.fontSize]="pickerValorSeleccionado === opt.value ? '22px' : '20px'">
+                   [style.color]="pickerValorSeleccionado === opt.value ? '#0f172a' : '#94a3b8'"
+                   [style.fontSize]="pickerValorSeleccionado === opt.value ? '21px' : '18px'">
                 {{ opt.text }}
               </div>
               <div style="height:88px;"></div>
             </div>
 
-            <div style="display:flex; flex-direction:column; align-items:center; padding:0 6px; pointer-events:none; z-index:4; position:relative;">
-              <span style="color:#3c3c43; font-size:20px; font-weight:300; line-height:1;">–</span>
-              <span style="color:#8e8e93; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; margin-top:3px;">reps</span>
+            <div style="display:flex; flex-direction:column; align-items:center; padding:0 8px; pointer-events:none; z-index:4; position:relative;">
+              <span style="color:#64748b; font-size:18px; font-weight:400; line-height:1;">–</span>
+              <span style="color:#94a3b8; font-size:10px; font-weight:600; margin-top:2px;">reps</span>
             </div>
 
             <div class="wheel-col" #wheelCol2
-                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory;"
+                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; position:relative; z-index:2;"
                  (scroll)="onWheelScroll($event, 2)">
               <div style="height:88px;"></div>
               <div *ngFor="let opt of pickerOpciones"
-                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.1s;"
+                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.12s;"
                    [style.fontWeight]="pickerValorSeleccionado2 === opt.value ? '600' : '400'"
-                   [style.color]="pickerValorSeleccionado2 === opt.value ? '#000' : '#8e8e93'"
-                   [style.fontSize]="pickerValorSeleccionado2 === opt.value ? '22px' : '20px'">
+                   [style.color]="pickerValorSeleccionado2 === opt.value ? '#0f172a' : '#94a3b8'"
+                   [style.fontSize]="pickerValorSeleccionado2 === opt.value ? '21px' : '18px'">
                 {{ opt.text }}
               </div>
               <div style="height:88px;"></div>
             </div>
-
           </ng-container>
 
         </div>
@@ -387,47 +500,13 @@
 
 </ion-content>
 
-<ion-footer class="ion-no-border">
-  <div class="p-4 bg-white border-t border-gray-100">
+<!-- Footer fijo en móvil -->
+<ion-footer class="ion-no-border sm:hidden footer-glass">
+  <div class="p-4 pb-safe">
     <button (click)="guardarRutina()" 
-            class="w-full py-4 rounded-full font-bold text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
-            [ngClass]="esModoPlantilla ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-black text-white hover:bg-gray-900'">
+            class="w-full py-3.5 rounded-full font-semibold text-sm text-white sky-pill shadow-sm active:scale-[0.99] transition-all flex items-center justify-center gap-2">
       <ion-icon [icon]="iconSave" class="text-lg"></ion-icon>
-      {{ esModoPlantilla ? 'Guardar Plantilla' : 'Asignar Plan' }}
+      <span>{{ rutinaId ? 'Guardar cambios' : (esModoPlantilla ? 'Guardar plantilla' : 'Asignar plan') }}</span>
     </button>
   </div>
 </ion-footer>
-
-<!-- 🔧 CSS del slider sin offset manual -->
-<style>
-  .custom-slider {
-    -webkit-appearance: none;
-    appearance: none;
-    background: transparent;
-  }
-
-  .custom-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #f57c00;
-    border: 3px solid #ffffff;
-    box-shadow: 0 4px 10px rgba(245, 124, 0, 0.4);
-    transform: translateY(0);
-    margin: 0;
-    cursor: pointer;
-  }
-
-  .custom-slider::-moz-range-thumb {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #f57c00;
-    border: 3px solid #ffffff;
-    box-shadow: 0 4px 10px rgba(245, 124, 0, 0.4);
-    cursor: pointer;
-    box-sizing: border-box;
-  }
-</style>

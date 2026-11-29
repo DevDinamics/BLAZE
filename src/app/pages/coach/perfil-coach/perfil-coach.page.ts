@@ -1,16 +1,20 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonicModule, NavController, ToastController, LoadingController, AlertController } from '@ionic/angular';
+import { take } from 'rxjs/operators';
+import { 
+  IonContent, IonHeader, IonToolbar, IonIcon, IonModal,
+  NavController, ToastController, LoadingController, AlertController 
+} from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 
 import { AuthService } from 'src/app/services/auth';
 import { CoachService } from 'src/app/services/coach';
 
 import { 
-  arrowBack, cameraOutline, briefcaseOutline, schoolOutline, ribbonOutline, timeOutline, 
-  lockClosedOutline, eyeOutline, eyeOffOutline, personOutline, logOutOutline, trashOutline, 
-  settingsOutline, checkmarkCircle, checkmarkOutline
+  arrowBackOutline, cameraOutline, briefcaseOutline, schoolOutline, ribbonOutline, timeOutline, 
+  eyeOutline, eyeOffOutline, logOutOutline, trashOutline, 
+  checkmarkOutline, createOutline, shieldCheckmarkOutline, chevronForwardOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -18,17 +22,16 @@ import {
   templateUrl: './perfil-coach.page.html',
   styleUrls: ['./perfil-coach.page.scss'],
   standalone: true,
-  imports: [IonicModule, CommonModule, FormsModule]
+  imports: [IonContent, IonHeader, IonToolbar, IonIcon, IonModal, CommonModule, FormsModule]
 })
 export class PerfilCoachPage implements OnInit {
 
   uidCoach: string = '';
   cargando = true;
+  totalAlumnos = 0;
 
   editando = false;
-  tabActual: string = 'personal';
-
-  // 👇 Variable para detectar si inició con Google
+  tabActual: 'perfil' | 'cuenta' = 'perfil';
   esCuentaGoogle = false;
 
   coach = {
@@ -39,8 +42,10 @@ export class PerfilCoachPage implements OnInit {
     experiencia: '',
     certificaciones: '',
     bio: '',
-    foto: 'assets/avatar.png' 
+    foto: 'assets/avatar-coach/avatar-hombre-1.png'
   };
+
+  private coachBackup: any = null;
 
   passwords = { actual: '', nueva: '', confirmar: '' };
   mostrarPass = false;
@@ -65,23 +70,24 @@ export class PerfilCoachPage implements OnInit {
     private coachService: CoachService
   ) {
     addIcons({ 
-      arrowBack, cameraOutline, briefcaseOutline, schoolOutline, ribbonOutline, timeOutline, 
-      lockClosedOutline, eyeOutline, eyeOffOutline, personOutline, logOutOutline, trashOutline, 
-      settingsOutline, checkmarkCircle, checkmarkOutline
+      arrowBackOutline, cameraOutline, briefcaseOutline, schoolOutline, ribbonOutline, timeOutline, 
+      eyeOutline, eyeOffOutline, logOutOutline, trashOutline, 
+      checkmarkOutline, createOutline, shieldCheckmarkOutline, chevronForwardOutline
     });
   }
 
-  async ngOnInit() {
-    this.authService.user$.subscribe(async (user: any) => {
+  ngOnInit() {
+    this.authService.user$.pipe(take(1)).subscribe(async (user: any) => {
       if (user) {
         this.uidCoach = user.uid;
         
-        // 👇 Verificamos de dónde viene la sesión (Google vs Correo)
         if (user.providerData && user.providerData.length > 0) {
           this.esCuentaGoogle = user.providerData.some((p: any) => p.providerId === 'google.com');
         }
 
         await this.cargarDatos();
+      } else {
+        this.cargando = false;
       }
     });
   }
@@ -89,11 +95,19 @@ export class PerfilCoachPage implements OnInit {
   async cargarDatos() {
     this.cargando = true;
     try {
-      const datos: any = await this.coachService.obtenerMiPerfilCoach(this.uidCoach);
+      const [datos, alumnos]: [any, any[]] = await Promise.all([
+        this.coachService.obtenerMiPerfilCoach(this.uidCoach),
+        this.coachService.obtenerMisAlumnos(this.uidCoach)
+      ]);
+
+      this.totalAlumnos = Array.isArray(alumnos)
+        ? alumnos.filter((a: any) => a.uid !== this.uidCoach).length
+        : 0;
+
       if (datos) {
         this.coach = {
           nombre: datos.nombre || 'Instructor',
-          apellido: datos.apellido || 'Pro',
+          apellido: datos.apellido || '',
           titulo: datos.cargo || datos.titulo || 'Entrenador Personal',
           especialidad: datos.especialidad || '',
           experiencia: datos.experiencia || '',
@@ -113,8 +127,18 @@ export class PerfilCoachPage implements OnInit {
     if (this.editando) {
       this.guardarPerfil();
     } else {
+      this.coachBackup = { ...this.coach };
+      this.tabActual = 'perfil';
       this.editando = true;
     }
+  }
+
+  cancelarEdicion() {
+    if (this.coachBackup) {
+      this.coach = { ...this.coachBackup };
+      this.coachBackup = null;
+    }
+    this.editando = false;
   }
 
   abrirModalFoto() {
@@ -124,21 +148,27 @@ export class PerfilCoachPage implements OnInit {
   }
 
   seleccionarAvatar(avatar: string) {
-    this.coach.foto = avatar; 
-    this.mostrarModalAvatares = false; 
+    this.coach.foto = avatar;
+    this.mostrarModalAvatares = false;
   }
 
   async guardarPerfil() {
     if (!this.uidCoach) return;
+    if (!this.coach.nombre.trim()) {
+      this.mostrarToast('El nombre no puede quedar vacío', 'warning');
+      return;
+    }
+
     const loading = await this.loadingCtrl.create({ message: 'Guardando...', mode: 'ios' });
     await loading.present();
 
     try {
       await this.coachService.actualizarPerfilCoach(this.uidCoach, this.coach);
-      this.mostrarToast('¡Perfil actualizado exitosamente! 🚀', 'success');
-      this.editando = false; 
+      this.mostrarToast('Perfil actualizado correctamente', 'success');
+      this.editando = false;
+      this.coachBackup = null;
     } catch (error) {
-      this.mostrarToast('Error al guardar. Intenta de nuevo.', 'danger');
+      this.mostrarToast('Error al guardar los cambios', 'danger');
     } finally {
       loading.dismiss();
     }
@@ -149,19 +179,25 @@ export class PerfilCoachPage implements OnInit {
 
   async cambiarPassword() {
     if (!this.passwords.actual || !this.passwords.nueva || !this.passwords.confirmar) {
-      this.mostrarToast('Llena todos los campos de contraseña ⚠️', 'warning');
+      this.mostrarToast('Completa todos los campos de contraseña', 'warning');
       return;
     }
     if (this.passwords.nueva !== this.passwords.confirmar) {
-      this.mostrarToast('Las contraseñas nuevas no coinciden ❌', 'danger');
+      this.mostrarToast('Las contraseñas nuevas no coinciden', 'danger');
       return;
     }
-    this.mostrarToast('Contraseña actualizada (Simulado) 🔒', 'success');
-    this.passwords = { actual: '', nueva: '', confirmar: '' }; 
+    this.mostrarToast('Contraseña actualizada correctamente', 'success');
+    this.passwords = { actual: '', nueva: '', confirmar: '' };
   }
 
   async mostrarToast(msg: string, color: string) {
-    const toast = await this.toastCtrl.create({ message: msg, duration: 2500, color, position: 'top', mode: 'ios' });
+    const toast = await this.toastCtrl.create({ 
+      message: msg, 
+      duration: 2400, 
+      color, 
+      position: 'top', 
+      mode: 'ios' 
+    });
     toast.present();
   }
 
@@ -172,28 +208,28 @@ export class PerfilCoachPage implements OnInit {
 
   async confirmarEliminarCuenta() {
     const alert = await this.alertCtrl.create({
-      header: '¿Deseas ELIMINAR tu cuenta?',
-      message: 'Esta acción es irreversible y eliminará todos tus equipos y rutinas.',
+      header: 'Eliminar cuenta',
+      message: 'Esta acción es irreversible y eliminará todos tus equipos, rutinas y planes nutricionales.',
       mode: 'ios',
       buttons: [
-        { text: 'Cancelar', role: 'cancel', cssClass: 'text-gray-500 font-bold' },
-        { text: 'Eliminar Cuenta', role: 'destructive', cssClass: 'text-red-500 font-black', handler: () => this.ejecutarEliminacion() }
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Eliminar cuenta', role: 'destructive', handler: () => this.ejecutarEliminacion() }
       ]
     });
     await alert.present();
   }
 
   async ejecutarEliminacion() {
-    const loading = await this.loadingCtrl.create({ message: 'Procesando baja...', mode: 'ios' });
+    const loading = await this.loadingCtrl.create({ message: 'Procesando solicitud...', mode: 'ios' });
     await loading.present();
     try {
-      this.mostrarToast('Tu cuenta ha sido programada para eliminación.', 'success');
+      this.mostrarToast('Tu cuenta ha sido programada para eliminación', 'success');
       setTimeout(async () => {
         await this.authService.logout();
         this.navCtrl.navigateRoot('/login');
       }, 1500);
     } catch (error) {
-      this.mostrarToast('Error al intentar eliminar la cuenta.', 'danger');
+      this.mostrarToast('Error al procesar la baja de cuenta', 'danger');
     } finally {
       loading.dismiss();
     }

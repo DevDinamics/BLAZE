@@ -1,95 +1,65 @@
-// Estilo de alertas tipo píldora Apple
-// Se aplica con cssClass: 'alert-pill' en el AlertController
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 
-.alert-pill {
-  .alert-wrapper {
-    border-radius: 20px !important;
-    overflow: hidden;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08) !important;
-    backdrop-filter: blur(20px);
-    background: rgba(255, 255, 255, 0.98) !important;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    max-width: 300px !important;
-    width: 90% !important;
-    margin: auto;
+.poppins-font,
+.poppins-font * {
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.glass-toolbar {
+  --background: rgba(238, 243, 248, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  --border-width: 0 0 1px 0;
+  --border-color: rgba(255, 255, 255, 0.8);
+}
+
+.equipos-canvas {
+  --background: #eef3f8;
+}
+
+.bento-card {
+  background: #ffffff;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.035);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.055);
   }
+}
 
-  .alert-head {
-    padding: 20px 20px 8px !important;
+.sky-pill {
+  background: linear-gradient(135deg, #56a8fb 0%, #2482f5 55%, #1d7dfa 100%);
+  box-shadow: 0 8px 20px rgba(36, 130, 245, 0.22);
+}
 
-    .alert-title {
-      font-size: 17px !important;
-      font-weight: 700 !important;
-      color: #000 !important;
-      text-align: center;
-      letter-spacing: -0.3px;
-    }
+ion-modal.custom-alert-modal {
+  --width: 90%;
+  --max-width: 390px;
+  --height: auto;
+  --border-radius: 28px;
+  --box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.2);
+  --background: transparent;
+
+  &::part(content) {
+    background: transparent;
+    box-shadow: none;
   }
+}
 
-  .alert-message {
-    font-size: 13px !important;
-    color: #555 !important;
-    text-align: center;
-    padding: 0 20px 16px !important;
-    line-height: 1.5;
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
-
-  .alert-input-group {
-    padding: 0 16px 12px !important;
-
-    .alert-input {
-      border: 1px solid #e0e0e0 !important;
-      border-radius: 12px !important;
-      padding: 10px 14px !important;
-      font-size: 15px !important;
-      background: #f9f9f9 !important;
-      margin-bottom: 8px;
-
-      &:focus {
-        border-color: #000 !important;
-        background: #fff !important;
-        outline: none;
-      }
-    }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
+}
 
-  .alert-button-group {
-    flex-direction: row !important;
-    border-top: 1px solid rgba(0, 0, 0, 0.08) !important;
-    padding: 0 !important;
-    gap: 0;
-
-    .alert-button {
-      flex: 1;
-      margin: 0 !important;
-      padding: 14px 8px !important;
-      font-size: 17px !important;
-      font-weight: 400 !important;
-      color: #007aff !important;
-      border-radius: 0 !important;
-      text-align: center;
-      border-right: 1px solid rgba(0, 0, 0, 0.08);
-
-      &:last-child {
-        border-right: none;
-      }
-
-      // Botón de acción principal (el de la derecha: Crear, Guardar)
-      &:last-child:not([role='cancel']) {
-        font-weight: 700 !important;
-      }
-
-      // Botón destructivo (Eliminar)
-      &[role='destructive'] {
-        color: #ff3b30 !important;
-        font-weight: 600 !important;
-      }
-
-      // Botón cancelar
-      &[role='cancel'] {
-        color: #007aff !important;
-        font-weight: 400 !important;
-      }
-    }
-  }
+.animate-fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

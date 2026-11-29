@@ -1,6 +1,88 @@
-/* En tu dashboard.page.scss */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+.poppins-font,
+.poppins-font * {
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.coach-canvas {
+  --background: #eef3f8;
+}
+
+/* Tarjetas Bento blancas con bordes suaves estilo referencia */
+.bento-card {
+  background: #ffffff;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.035);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.055);
+  }
+}
+
+/* Banner degradado azul cielo inspirado en la referencia */
+.sky-banner {
+  background: linear-gradient(135deg, #56a8fb 0%, #2482f5 55%, #1d7dfa 100%);
+  box-shadow: 0 12px 28px rgba(36, 130, 245, 0.22);
+}
+
+.sky-pill {
+  background: linear-gradient(135deg, #4da3fa 0%, #1d7dfa 100%);
+}
+
+/* Píldoras horizontales de navegación */
+.pill-tab {
+  padding: 0.55rem 1.15rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #475569;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #ffffff;
+    color: #0f172a;
+  }
+}
+
+.pill-tab-active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
 .cursor-pointer {
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent; /* Quita el flash gris feo al tocar */
-  touch-action: manipulation; /* Mejora la respuesta al toque */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Ocultar scrollbar horizontal en las píldoras móviles */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

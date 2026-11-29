@@ -1,159 +1,292 @@
-<ion-content [fullscreen]="true" style="--background: #f9fafb;">
-  <div class="min-h-full bg-[#f9fafb] font-sans pb-20 pt-12">
+<ion-content [fullscreen]="true" class="dietas-canvas">
+  <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-28 poppins-font">
 
-    <div class="flex justify-between items-center px-6 mb-8 pt-safe">
-      <div class="flex items-center gap-4">
-        <button (click)="regresar()" class="h-10 w-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-black hover:bg-gray-50 active:scale-95 transition-all shadow-sm">
+    <!-- ============================================== -->
+    <!-- BARRA SUPERIOR Y ACCIONES                      -->
+    <!-- ============================================== -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3.5">
+        <button (click)="regresar()" 
+                class="h-11 w-11 rounded-full bg-white/90 hover:bg-white border border-white shadow-xs flex items-center justify-center text-slate-800 active:scale-95 transition-all">
           <ion-icon name="arrow-back-outline" class="text-xl"></ion-icon>
         </button>
-        <div class="leading-none mt-1">
-          <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-0.5">Mis Planes</p>
-          <h1 class="text-2xl font-black text-black tracking-tight">NUTRICIÓN</h1>
+
+        <div>
+          <p class="text-[11px] font-medium text-slate-400 leading-none">Planificación alimentaria</p>
+          <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight leading-tight mt-1">
+            Nutrición y <span class="text-emerald-600 font-normal">Dietas</span>
+          </h1>
         </div>
       </div>
+
+      <!-- Botón crear nuevo (Píldora verde esmeralda) -->
+      <button (click)="crearNuevaDieta()" 
+              class="emerald-pill text-white px-5 py-3 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm hover:opacity-95 active:scale-95 transition-all">
+        <ion-icon name="add-outline" class="text-lg"></ion-icon>
+        <span>{{ vistaActual === 'plantillas' ? 'Nueva plantilla' : 'Crear dieta' }}</span>
+      </button>
+    </header>
+
+    <!-- ============================================== -->
+    <!-- CONTROLES: TABS + BUSCADOR RESPONSIVO          -->
+    <!-- ============================================== -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-7">
       
-      <button routerLink="/coach/crear-dieta" class="h-10 w-10 rounded-full bg-black text-white flex items-center justify-center hover:bg-gray-800 active:scale-95 transition-all shadow-md">
-        <ion-icon name="add-outline" class="text-2xl"></ion-icon>
-      </button>
-    </div>
+      <!-- Píldoras de vista -->
+      <div class="inline-flex bg-white/80 backdrop-blur-md p-1.5 rounded-full border border-white shadow-xs self-start">
+        <button (click)="cambiarVista('asignadas')" 
+                class="px-5 py-2 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-2"
+                [ngClass]="vistaActual === 'asignadas' 
+                  ? 'bg-slate-900 text-white shadow-xs' 
+                  : 'text-slate-500 hover:text-slate-800'">
+          <span>Asignadas</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px]"
+                [ngClass]="vistaActual === 'asignadas' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'">
+            {{ asignadas.length }}
+          </span>
+        </button>
 
-    <div class="bg-gray-100 p-1 rounded-2xl mx-6 mb-8 flex shadow-sm border border-gray-200 sticky top-0 z-20">
-      <button 
-        (click)="cambiarVista('asignadas')" 
-        [ngClass]="{'bg-white text-black shadow-sm': vistaActual === 'asignadas', 'text-gray-500 hover:text-gray-700': vistaActual !== 'asignadas'}" 
-        class="flex-1 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide transition-all duration-300">
-        Asignadas
-      </button>
-      <button 
-        (click)="cambiarVista('plantillas')" 
-        [ngClass]="{'bg-white text-blue-600 shadow-sm': vistaActual === 'plantillas', 'text-gray-500 hover:text-gray-700': vistaActual !== 'plantillas'}" 
-        class="flex-1 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide transition-all duration-300">
-        Plantillas
-      </button>
-    </div>
-
-    <div *ngIf="cargando" class="flex justify-center py-20">
-      <ion-spinner name="crescent" color="dark"></ion-spinner>
-    </div>
-
-    <div class="px-6 space-y-5" *ngIf="!cargando">
-
-      <div *ngIf="vistaActual === 'asignadas' && asignadas.length === 0" class="flex flex-col items-center justify-center py-16 opacity-60 animate-fade-in">
-        <div class="h-20 w-20 bg-gray-100 rounded-full flex items-center justify-center mb-4 border border-gray-200">
-          <ion-icon name="document-text-outline" class="text-4xl text-gray-400"></ion-icon>
-        </div>
-        <p class="text-black font-bold text-lg tracking-tight">Sin dietas activas</p>
-        <p class="text-sm text-gray-500 mt-1 max-w-[220px] text-center font-medium leading-relaxed">Crea un plan nutricional y asígnalo a tus alumnos.</p>
+        <button (click)="cambiarVista('plantillas')" 
+                class="px-5 py-2 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-2"
+                [ngClass]="vistaActual === 'plantillas' 
+                  ? 'emerald-pill text-white shadow-xs' 
+                  : 'text-slate-500 hover:text-slate-800'">
+          <span>Plantillas</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px]"
+                [ngClass]="vistaActual === 'plantillas' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'">
+            {{ plantillas.length }}
+          </span>
+        </button>
       </div>
 
-      <div *ngIf="vistaActual === 'plantillas' && plantillas.length === 0" class="flex flex-col items-center justify-center py-16 opacity-60 animate-fade-in">
-        <div class="h-20 w-20 bg-gray-100 rounded-full flex items-center justify-center mb-4 border border-gray-200">
-          <ion-icon name="folder-open-outline" class="text-4xl text-gray-400"></ion-icon>
-        </div>
-        <p class="text-black font-bold text-lg tracking-tight">Librería vacía</p>
-        <p class="text-sm text-gray-500 mt-1 max-w-[220px] text-center font-medium leading-relaxed">Al crear un plan, selecciona "Guardar como Plantilla Base".</p>
+      <!-- Buscador minimalista -->
+      <div class="relative w-full sm:w-72">
+        <ion-icon name="search-outline" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none"></ion-icon>
+        <input type="text"
+               [(ngModel)]="busqueda"
+               placeholder="Buscar dieta, objetivo o atleta..."
+               class="w-full bg-white/85 focus:bg-white border border-white focus:border-emerald-400 rounded-full pl-10 pr-4 py-2.5 text-xs sm:text-[13px] text-slate-800 placeholder-slate-400 outline-none shadow-xs transition-all">
       </div>
 
-      <div *ngFor="let dieta of (vistaActual === 'asignadas' ? asignadas : plantillas)" class="animate-fade-in-up">
+    </div>
 
-        <div *ngIf="vistaActual === 'asignadas'" class="bg-white rounded-3xl border border-gray-200 overflow-hidden p-5 shadow-sm hover:shadow-md transition-shadow relative">
+    <!-- ============================================== -->
+    <!-- SKELETON DE CARGA                              -->
+    <!-- ============================================== -->
+    <div *ngIf="cargando" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+      <div *ngFor="let i of [1,2,3]" class="bg-white/85 rounded-[28px] border border-white p-6 space-y-4">
+        <div class="flex justify-between">
+          <div class="h-6 w-24 rounded-full bg-emerald-100/70"></div>
+          <div class="h-8 w-8 rounded-full bg-slate-100"></div>
+        </div>
+        <div class="h-5 w-3/4 rounded-full bg-slate-200/70"></div>
+        <div class="h-4 w-1/2 rounded-full bg-slate-100"></div>
+        <div class="flex gap-2 pt-3">
+          <div class="h-8 w-24 rounded-full bg-slate-100"></div>
+          <div class="h-8 w-24 rounded-full bg-slate-100"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- VISTA 1: DIETAS ASIGNADAS                      -->
+    <!-- ============================================== -->
+    <div *ngIf="!cargando && vistaActual === 'asignadas'" class="animate-fade-in">
+
+      <!-- Estado vacío -->
+      <div *ngIf="asignadasFiltradas.length === 0" 
+           class="max-w-md mx-auto mt-10 bg-white rounded-[30px] border border-white p-10 text-center shadow-xs">
+        <div class="h-14 w-14 bg-emerald-50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-emerald-600">
+          <ion-icon name="document-text-outline" class="text-2xl"></ion-icon>
+        </div>
+        <h3 class="text-base font-semibold text-slate-900">
+          {{ busqueda ? 'Sin coincidencias' : 'Sin planes nutricionales activos' }}
+        </h3>
+        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          {{ busqueda ? 'Prueba con otro nombre de dieta o atleta.' : 'Diseña un plan de alimentación y asígnalo a uno de tus alumnos.' }}
+        </p>
+        <button *ngIf="!busqueda"
+                (click)="crearNuevaDieta()"
+                class="mt-5 px-5 py-2.5 rounded-full emerald-pill text-white text-xs font-semibold shadow-xs">
+          Crear primera dieta
+        </button>
+      </div>
+
+      <!-- Grid responsivo: 1 col móvil / 2 tablet / 3 desktop -->
+      <div *ngIf="asignadasFiltradas.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        <article *ngFor="let dieta of asignadasFiltradas" 
+                 (click)="abrirOpciones(dieta)"
+                 class="bento-card p-6 flex flex-col justify-between group cursor-pointer relative overflow-hidden">
           
-          <button (click)="abrirOpciones(dieta)" class="absolute bottom-5 right-5 h-10 w-10 rounded-full bg-white border border-gray-200 text-gray-600 flex items-center justify-center active:scale-90 transition-transform shadow-sm hover:bg-gray-50">
-            <ion-icon name="ellipsis-vertical" class="text-lg"></ion-icon>
-          </button>
+          <!-- Acento superior sutil verde -->
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 to-emerald-600 opacity-85"></div>
 
-          <div class="flex items-center gap-2 mb-3">
-             <span class="bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-md text-[9px] font-bold text-gray-500 uppercase tracking-widest">
-               {{ dieta.objetivo }}
-             </span>
-          </div>
+          <div>
+            <!-- Fila superior: Objetivo + Menú -->
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-[11px] font-semibold">
+                {{ dieta.objetivo || 'Plan Nutricional' }}
+              </span>
 
-          <div class="pr-16">
-            <h3 class="text-black font-black text-xl uppercase tracking-tight leading-tight mb-2 truncate">
-              {{ dieta.nombre }}
+              <button (click)="abrirOpciones(dieta); $event.stopPropagation()" 
+                      class="h-8 w-8 rounded-full bg-[#f6f8fb] group-hover:bg-slate-900 text-slate-500 group-hover:text-white flex items-center justify-center transition-colors">
+                <ion-icon name="ellipsis-horizontal" class="text-sm"></ion-icon>
+              </button>
+            </div>
+
+            <!-- Título del plan -->
+            <h3 class="text-lg font-semibold text-slate-900 tracking-tight leading-snug line-clamp-2 mb-4">
+              {{ dieta.nombre || 'Plan sin título' }}
             </h3>
-            
-            <div class="flex items-center gap-2 mb-4">
-              <div class="h-6 w-6 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center">
-                <ion-icon name="person-outline" class="text-gray-500 text-[10px]"></ion-icon>
+
+            <!-- Atleta asignado -->
+            <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img [src]="dieta.alumnoFoto || 'https://ui-avatars.com/api/?name=' + (dieta.alumnoNombre || 'A') + '&background=ecfdf5&color=047857&font-weight=bold'" 
+                     class="h-8 w-8 rounded-full object-cover ring-1 ring-emerald-200/80 shrink-0">
+                <div class="min-w-0">
+                  <p class="text-[10px] font-medium text-slate-400 leading-none">Atleta asignado</p>
+                  <p class="text-xs font-semibold text-slate-800 truncate mt-1">
+                    {{ dieta.alumnoNombre }}
+                  </p>
+                </div>
               </div>
-              <p class="text-emerald-600 text-xs font-bold uppercase truncate">
-                {{ dieta.alumnoNombre }}
-              </p>
+
+              <span class="h-2 w-2 rounded-full bg-emerald-500 shrink-0"></span>
             </div>
           </div>
 
-          <div class="flex gap-2">
-            <span class="bg-gray-50 text-gray-600 text-[11px] font-bold uppercase tracking-wide px-3 py-1.5 rounded-lg border border-gray-200 flex items-center gap-1.5">
-              <ion-icon name="flame-outline" class="text-gray-400"></ion-icon> {{ dieta.calorias }} kcal
+          <!-- Métricas calóricas y comidas -->
+          <div class="flex items-center justify-between pt-4 text-xs font-medium">
+            <span class="inline-flex items-center gap-1.5 bg-emerald-50/70 text-emerald-800 px-3 py-1.5 rounded-full">
+              <ion-icon name="flame-outline" class="text-emerald-600 text-sm"></ion-icon>
+              {{ dieta.calorias }} kcal
             </span>
-            <span class="bg-gray-50 text-gray-600 text-[11px] font-bold uppercase tracking-wide px-3 py-1.5 rounded-lg border border-gray-200 flex items-center gap-1.5">
-              <ion-icon name="restaurant-outline" class="text-gray-400"></ion-icon> {{ dieta.comidasCount }} Comidas
-            </span>
-          </div>
-        </div>
-
-        <div *ngIf="vistaActual === 'plantillas'" class="bg-white border-2 border-dashed border-gray-200 rounded-3xl p-5 relative transition-all group">
-          
-          <button (click)="abrirOpciones(dieta)" class="absolute top-4 right-4 h-8 w-8 rounded-full bg-transparent text-gray-400 flex items-center justify-center active:scale-90 transition-transform hover:bg-gray-100 hover:text-black">
-            <ion-icon name="ellipsis-vertical" class="text-lg"></ion-icon>
-          </button>
-
-          <button (click)="usarPlantilla(dieta)" class="mb-4 h-10 px-4 bg-blue-50 rounded-full flex items-center justify-center border border-blue-100 hover:bg-blue-600 hover:text-white transition-colors shadow-sm text-blue-600 font-bold text-xs uppercase tracking-wide active:scale-95 gap-1.5">
-              <ion-icon name="copy-outline" class="text-sm"></ion-icon> Usar Plantilla
-          </button>
-
-          <h3 class="text-black font-black text-xl uppercase tracking-tight leading-tight mb-3 pr-12 truncate">
-              {{ dieta.nombre.replace('(Plantilla)', '') }}
-          </h3>
-          
-          <div class="flex gap-2">
-            <span class="bg-gray-50 text-gray-600 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded border border-gray-200 flex items-center gap-1">
-              <ion-icon name="flame-outline" class="text-gray-400"></ion-icon> {{ dieta.calorias }} kcal
-            </span>
-            <span class="bg-gray-50 text-gray-600 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded border border-gray-200 flex items-center gap-1">
-              <ion-icon name="restaurant-outline" class="text-gray-400"></ion-icon> {{ dieta.comidasCount }} Comidas
+            <span class="inline-flex items-center gap-1.5 bg-[#f6f8fb] text-slate-700 px-3 py-1.5 rounded-full">
+              <ion-icon name="restaurant-outline" class="text-emerald-600 text-sm"></ion-icon>
+              {{ dieta.comidasCount }} comidas
             </span>
           </div>
 
-        </div>
+        </article>
 
       </div>
+    </div>
 
+    <!-- ============================================== -->
+    <!-- VISTA 2: PLANTILLAS DE NUTRICIÓN               -->
+    <!-- ============================================== -->
+    <div *ngIf="!cargando && vistaActual === 'plantillas'" class="animate-fade-in">
+
+      <!-- Estado vacío -->
+      <div *ngIf="plantillasFiltradas.length === 0" 
+           class="max-w-md mx-auto mt-10 bg-white rounded-[30px] border border-white p-10 text-center shadow-xs">
+        <div class="h-14 w-14 bg-emerald-50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-emerald-600">
+          <ion-icon name="folder-open-outline" class="text-2xl"></ion-icon>
+        </div>
+        <h3 class="text-base font-semibold text-slate-900">
+          {{ busqueda ? 'Sin coincidencias' : 'Librería de plantillas vacía' }}
+        </h3>
+        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          {{ busqueda ? 'No hay plantillas nutricionales con ese nombre.' : 'Guarda tus mejores estructuras calóricas como plantillas base reutilizables.' }}
+        </p>
+        <button *ngIf="!busqueda"
+                (click)="crearNuevaDieta()"
+                class="mt-5 px-5 py-2.5 rounded-full emerald-pill text-white text-xs font-semibold shadow-xs">
+          Crear plantilla nutricional
+        </button>
+      </div>
+
+      <!-- Grid responsivo: 1 col móvil / 2 tablet / 3 desktop -->
+      <div *ngIf="plantillasFiltradas.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        <article *ngFor="let dieta of plantillasFiltradas" 
+                 (click)="abrirOpciones(dieta)"
+                 class="bento-card p-6 flex flex-col justify-between group cursor-pointer">
+          
+          <div>
+            <!-- Cabecera: Botón Usar Plantilla + Menú -->
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <button (click)="usarPlantilla(dieta); $event.stopPropagation()" 
+                      class="px-3.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200/80 text-[11px] font-semibold flex items-center gap-1.5 transition-all active:scale-95">
+                <ion-icon name="copy-outline" class="text-xs"></ion-icon>
+                <span>Usar plantilla</span>
+              </button>
+
+              <button (click)="abrirOpciones(dieta); $event.stopPropagation()" 
+                      class="h-8 w-8 rounded-full bg-[#f6f8fb] group-hover:bg-slate-900 text-slate-500 group-hover:text-white flex items-center justify-center transition-colors">
+                <ion-icon name="ellipsis-horizontal" class="text-sm"></ion-icon>
+              </button>
+            </div>
+
+            <!-- Objetivo si existe -->
+            <span *ngIf="dieta.objetivo" class="inline-block text-[11px] font-medium text-slate-400 mb-1">
+              {{ dieta.objetivo }}
+            </span>
+
+            <!-- Nombre de la plantilla -->
+            <h3 class="text-lg font-semibold text-slate-900 tracking-tight leading-snug line-clamp-2">
+              {{ limpiarNombre(dieta.nombre) }}
+            </h3>
+          </div>
+
+          <!-- Métricas -->
+          <div class="flex items-center justify-between pt-4 mt-5 border-t border-slate-100 text-xs font-medium">
+            <span class="inline-flex items-center gap-1.5 bg-emerald-50/70 text-emerald-800 px-3 py-1.5 rounded-full">
+              <ion-icon name="flame-outline" class="text-emerald-600 text-sm"></ion-icon>
+              {{ dieta.calorias }} kcal
+            </span>
+            <span class="inline-flex items-center gap-1.5 bg-[#f6f8fb] text-slate-700 px-3 py-1.5 rounded-full">
+              <ion-icon name="restaurant-outline" class="text-emerald-600 text-sm"></ion-icon>
+              {{ dieta.comidasCount }} comidas
+            </span>
+          </div>
+
+        </article>
+
+      </div>
     </div>
 
   </div>
 </ion-content>
 
+<!-- ============================================== -->
+<!-- MODAL DE OPCIONES MINIMALISTA                  -->
+<!-- ============================================== -->
 <ion-modal [isOpen]="mostrarModalOpciones" 
            (didDismiss)="cerrarOpciones()"
-           [initialBreakpoint]="0.35" 
-           [breakpoints]="[0, 0.35]" 
-           handleBehavior="cycle"
-           class="modal-light">
+           [initialBreakpoint]="0.38" 
+           [breakpoints]="[0, 0.38]" 
+           handleBehavior="cycle">
   <ng-template>
     <ion-content style="--background: #ffffff;">
-      <div class="px-6 pt-6 pb-8 font-sans" *ngIf="dietaSeleccionada">
+      <div class="max-w-lg mx-auto px-6 pt-6 pb-8 poppins-font" *ngIf="dietaSeleccionada">
 
         <div class="text-center mb-6">
-          <h3 class="text-xl font-black text-black uppercase tracking-tight truncate px-2">
-            {{ dietaSeleccionada.nombre.replace('(Plantilla)', '') }}
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold mb-2">
+            {{ dietaSeleccionada.esPlantilla ? 'Plantilla nutricional' : 'Plan asignado' }}
+          </span>
+          <h3 class="text-lg font-semibold text-slate-900 tracking-tight truncate px-2">
+            {{ limpiarNombre(dietaSeleccionada.nombre) }}
           </h3>
-          <p class="text-xs text-gray-500 font-medium mt-1">
-            {{ dietaSeleccionada.esPlantilla ? 'Plantilla Base' : 'Asignada a: ' + (dietaSeleccionada.alumnoNombre || 'Desconocido') }}
+          <p *ngIf="!dietaSeleccionada.esPlantilla" class="text-xs text-slate-400 mt-0.5">
+            Atleta: {{ dietaSeleccionada.alumnoNombre || 'Sin asignar' }}
           </p>
         </div>
 
-        <div class="space-y-3">
-          
-          <button (click)="editarDieta()" class="w-full bg-gray-50 border border-gray-200 text-black font-bold text-sm py-4 rounded-2xl active:scale-95 transition-transform flex items-center justify-center gap-2 hover:bg-gray-100 shadow-sm">
-            <ion-icon name="create-outline" class="text-lg"></ion-icon> Editar / Ver Plan
+        <div class="space-y-2.5">
+          <button (click)="editarDieta()" 
+                  class="w-full emerald-pill text-white font-semibold text-sm py-3.5 rounded-2xl active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-xs">
+            <ion-icon name="create-outline" class="text-lg"></ion-icon>
+            <span>Editar y ver comidas</span>
           </button>
 
-          <button (click)="iniciarBorrado()" class="w-full bg-red-50 border border-red-100 text-red-600 font-bold text-sm py-4 rounded-2xl active:scale-95 transition-transform flex items-center justify-center gap-2 hover:bg-red-100 shadow-sm">
-            <ion-icon name="trash-outline" class="text-lg"></ion-icon> Eliminar permanentemente
+          <button (click)="iniciarBorrado()" 
+                  class="w-full bg-rose-50 hover:bg-rose-100/80 text-rose-600 font-semibold text-sm py-3.5 rounded-2xl active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+            <ion-icon name="trash-outline" class="text-lg"></ion-icon>
+            <span>Eliminar permanentemente</span>
           </button>
-
         </div>
 
       </div>

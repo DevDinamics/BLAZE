@@ -1,56 +1,184 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar style="--background: #ffffff;">
-    <div class="px-6 pt-6 pb-2 flex justify-between items-end">
-      <h1 class="text-3xl font-black text-black tracking-tight leading-none">Mensajes</h1>
+  <ion-toolbar class="glass-toolbar">
+    <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-5 pb-3 flex items-end justify-between">
+      <div>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400 mb-1">
+          Canal directo
+        </p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-zinc-900 tracking-tight leading-none">
+          Mensajes
+        </h1>
+      </div>
+
+      <span *ngIf="!cargando && miCoach" 
+            class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 bg-zinc-100/80 border border-zinc-200/70 px-3 py-1.5 rounded-full">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        Asesoría activa
+      </span>
     </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" style="--background: #ffffff;">
-  <div class="min-h-full bg-white font-sans pb-24">
+<ion-content [fullscreen]="true" class="hub-canvas">
+  <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-4 pb-28">
 
-    <div *ngIf="cargando" class="flex justify-center items-center py-20">
-      <ion-spinner name="crescent" color="dark"></ion-spinner>
-    </div>
-
-    <div *ngIf="!cargando && !miCoach" class="flex flex-col items-center justify-center py-20 opacity-60 px-6 text-center">
-      <div class="h-20 w-20 bg-gray-50 rounded-full flex items-center justify-center mb-4 border border-gray-200">
-        <ion-icon name="chatbubbles-outline" class="text-4xl text-gray-400"></ion-icon>
-      </div>
-      <p class="text-black font-bold text-lg tracking-tight">Sin mensajes</p>
-      <p class="text-sm text-gray-500 mt-1">Aún no tienes un Coach asignado para iniciar una conversación.</p>
-    </div>
-
-    <div *ngIf="!cargando && miCoach" class="px-2 mt-4 space-y-1 animate-fade-in-up">
-      
-      <div (click)="abrirChat()"
-           class="flex items-center gap-4 px-4 py-3 rounded-2xl active:bg-gray-50 transition-colors cursor-pointer group">
-        
-        <div class="relative">
-          <div class="h-14 w-14 rounded-full bg-gray-100 border border-gray-200 overflow-hidden shadow-sm">
-            <img [src]="miCoach.foto || 'https://ui-avatars.com/api/?name=' + miCoach.nombre + '&background=f9fafb&color=000000&font-weight=bold'" 
-                 class="w-full h-full object-cover">
+    <!-- Skeleton / Cargando -->
+    <div *ngIf="cargando" class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-zinc-200/70 p-6 animate-pulse space-y-5">
+        <div class="flex items-center gap-4">
+          <div class="h-16 w-16 rounded-2xl bg-zinc-100"></div>
+          <div class="space-y-2 flex-1">
+            <div class="h-4 w-40 bg-zinc-100 rounded"></div>
+            <div class="h-3 w-28 bg-zinc-100 rounded"></div>
           </div>
-          <div class="absolute bottom-0 right-0 h-3.5 w-3.5 bg-green-500 border-2 border-white rounded-full"></div>
+        </div>
+        <div class="h-11 w-full bg-zinc-100 rounded-2xl"></div>
+      </div>
+      <div class="lg:col-span-5 bg-white rounded-3xl border border-zinc-200/70 p-6 animate-pulse space-y-4">
+        <div class="h-4 w-32 bg-zinc-100 rounded"></div>
+        <div class="h-16 w-full bg-zinc-100 rounded-2xl"></div>
+      </div>
+    </div>
+
+    <!-- Estado vacío: Sin Coach asignado -->
+    <div *ngIf="!cargando && !miCoach" 
+         class="max-w-md mx-auto mt-12 bg-white rounded-3xl border border-zinc-200/80 p-8 text-center shadow-xs animate-fade-up">
+      <div class="h-14 w-14 bg-zinc-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-zinc-500">
+        <ion-icon name="chatbubbles-outline" class="text-2xl"></ion-icon>
+      </div>
+      <h2 class="text-lg font-semibold text-zinc-900 tracking-tight">Sin entrenador asignado</h2>
+      <p class="text-sm text-zinc-500 mt-1.5 leading-relaxed">
+        Cuando estés vinculado a un entrenador, aquí aparecerá tu canal directo para resolver dudas de rutina y nutrición.
+      </p>
+    </div>
+
+    <!-- Layout Principal: Móvil 1 col / Desktop 12 cols -->
+    <div *ngIf="!cargando && miCoach" class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2 animate-fade-up">
+
+      <!-- COLUMNA IZQUIERDA (7 cols en desktop): Tarjeta protagonista del Coach -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        
+        <div class="coach-card bg-white rounded-3xl border border-zinc-200/80 p-6 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            
+            <!-- Avatar + Info -->
+            <div class="flex items-center gap-4">
+              <div class="relative shrink-0">
+                <div class="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-zinc-100 border border-zinc-200/80 overflow-hidden">
+                  <img [src]="miCoach.foto || 'https://ui-avatars.com/api/?name=' + miCoach.nombre + '&background=f4f4f5&color=18181b&font-weight=bold'" 
+                       class="w-full h-full object-cover">
+                </div>
+                <span class="absolute -bottom-1 -right-1 h-4 w-4 bg-emerald-500 border-[3px] border-white rounded-full"></span>
+              </div>
+
+              <div>
+                <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Entrenador Asignado
+                </span>
+                <h2 class="text-xl sm:text-2xl font-bold text-zinc-900 tracking-tight mt-0.5">
+                  {{ miCoach.nombre }} <span *ngIf="miCoach.apellido">{{ miCoach.apellido }}</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-zinc-500 mt-1">
+                  {{ miCoach.especialidad || 'Seguimiento personalizado y planificación' }}
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Separador sutil -->
+          <div class="h-px bg-zinc-100 my-6"></div>
+
+          <!-- Botón principal de acción -->
+          <button (click)="abrirChat()"
+                  class="w-full bg-zinc-900 hover:bg-black text-white font-medium text-[15px] py-3.5 px-5 rounded-2xl flex items-center justify-between transition-all active:scale-[0.99] shadow-sm">
+            <span class="flex items-center gap-2.5">
+              <ion-icon name="chatbubble-outline" class="text-lg text-zinc-300"></ion-icon>
+              Abrir conversación directa
+            </span>
+            <ion-icon name="arrow-forward-outline" class="text-lg text-zinc-400"></ion-icon>
+          </button>
         </div>
 
-        <div class="flex-1 border-b border-gray-100 pb-4 pt-1 group-last:border-none">
-          <div class="flex justify-between items-center mb-1">
-            <h3 class="text-base font-bold text-black tracking-tight leading-none">
-              Coach {{ miCoach.nombre }}
+        <!-- Accesos rápidos por tema (estilo Gemini prompts) -->
+        <div class="bg-white rounded-3xl border border-zinc-200/80 p-6">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Iniciar consulta rápida
             </h3>
-            <span class="text-[11px] text-gray-400 font-medium">En línea</span>
+            <span class="text-[11px] text-zinc-400">Toca para abrir el chat</span>
           </div>
-          
-          <div class="flex justify-between items-center pr-2">
-            <p class="text-sm text-gray-500 truncate max-w-[220px] font-medium leading-none">
-              Toca para iniciar una conversación...
-            </p>
-            <ion-icon name="chevron-forward-outline" class="text-gray-300"></ion-icon>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button *ngFor="let tema of consultasRapidas"
+                    (click)="abrirChatConTema(tema.mensaje)"
+                    class="text-left p-3.5 rounded-2xl bg-zinc-50/80 hover:bg-zinc-100 border border-zinc-200/60 transition-all group flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[13px] font-semibold text-zinc-800 group-hover:text-black">
+                  {{ tema.titulo }}
+                </p>
+                <p class="text-[12px] text-zinc-400 line-clamp-1 mt-0.5">
+                  {{ tema.subtitulo }}
+                </p>
+              </div>
+              <ion-icon name="chevron-forward-outline" class="text-zinc-300 group-hover:text-zinc-600 shrink-0 transition-transform group-hover:translate-x-0.5"></ion-icon>
+            </button>
           </div>
         </div>
-        
+
       </div>
+
+      <!-- COLUMNA DERECHA (5 cols en desktop): Panel informativo limpio -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        
+        <div class="bg-white rounded-3xl border border-zinc-200/80 p-6 space-y-5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Detalles del canal
+          </h3>
+
+          <div class="flex items-start gap-3.5">
+            <div class="h-9 w-9 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 shrink-0 mt-0.5">
+              <ion-icon name="time-outline" class="text-lg"></ion-icon>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-zinc-900">Tiempo de respuesta habitual</p>
+              <p class="text-xs text-zinc-500 mt-0.5 leading-relaxed">
+                Tu entrenador revisa los mensajes de la plataforma durante su jornada de seguimiento.
+              </p>
+            </div>
+          </div>
+
+          <div class="h-px bg-zinc-100"></div>
+
+          <div class="flex items-start gap-3.5">
+            <div class="h-9 w-9 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 shrink-0 mt-0.5">
+              <ion-icon name="shield-checkmark-outline" class="text-lg"></ion-icon>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-zinc-900">Historial gestionable</p>
+              <p class="text-xs text-zinc-500 mt-0.5 leading-relaxed">
+                Puedes eliminar mensajes individuales o vaciar la conversación en cualquier momento desde la sala.
+              </p>
+            </div>
+          </div>
+
+          <div class="h-px bg-zinc-100"></div>
+
+          <div class="flex items-start gap-3.5">
+            <div class="h-9 w-9 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 shrink-0 mt-0.5">
+              <ion-icon name="fitness-outline" class="text-lg"></ion-icon>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-zinc-900">Enfoque en tu plan</p>
+              <p class="text-xs text-zinc-500 mt-0.5 leading-relaxed">
+                Ideal para reportar molestias, ajustes de carga o cambios en tu plan de alimentación.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
     </div>
 
   </div>

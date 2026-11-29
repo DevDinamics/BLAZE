@@ -1,11 +1,14 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-// 👇 1. Importamos el NavController
-import { IonicModule, NavController } from '@ionic/angular'; 
+import { 
+  IonContent, IonHeader, IonToolbar, IonIcon, IonModal, NavController 
+} from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-// 👇 2. Agregamos arrowBack a la lista de íconos
-import { searchOutline, notificationsOutline, arrowBack } from 'ionicons/icons';
+import { 
+  searchOutline, arrowBackOutline, chevronForwardOutline, 
+  closeOutline, closeCircle 
+} from 'ionicons/icons';
 import { EjerciciosService, Ejercicio } from 'src/app/services/ejercicios';
 
 @Component({
@@ -13,7 +16,7 @@ import { EjerciciosService, Ejercicio } from 'src/app/services/ejercicios';
   templateUrl: './ejercicios.page.html',
   styleUrls: ['./ejercicios.page.scss'],
   standalone: true,
-  imports: [IonicModule, CommonModule, FormsModule]
+  imports: [IonContent, IonHeader, IonToolbar, IonIcon, IonModal, CommonModule, FormsModule]
 })
 export class EjerciciosPage implements OnInit {
 
@@ -28,17 +31,30 @@ export class EjerciciosPage implements OnInit {
 
   busqueda = '';
 
+  mostrarModalDetalle = false;
+  ejercicioSeleccionado: any = null;
+
   constructor(
     private ejerciciosService: EjerciciosService,
-    private navCtrl: NavController // 👇 3. Inyectamos el NavController aquí
+    private navCtrl: NavController
   ) {
-    // 👇 4. Registramos el nuevo ícono
-    addIcons({ searchOutline, notificationsOutline, arrowBack });
+    addIcons({ 
+      searchOutline, arrowBackOutline, chevronForwardOutline, 
+      closeOutline, closeCircle 
+    });
   }
 
   ngOnInit() {
     this.todosLosEjercicios = this.ejerciciosService.getEjercicios();
-    this.ejerciciosFiltrados = this.todosLosEjercicios;
+    this.ejerciciosFiltrados = [...this.todosLosEjercicios];
+  }
+
+  get hayFiltrosActivos(): boolean {
+    return (
+      this.categoriaSeleccionada !== 'Todos' ||
+      this.dificultadSeleccionada !== 'Todas' ||
+      this.busqueda.trim().length > 0
+    );
   }
 
   filtrarPorCategoria(cat: string) {
@@ -51,24 +67,39 @@ export class EjerciciosPage implements OnInit {
     this.aplicarFiltros();
   }
 
-  buscar(event: any) {
-    this.busqueda = event.target.value.toLowerCase();
+  limpiarFiltros() {
+    this.categoriaSeleccionada = 'Todos';
+    this.dificultadSeleccionada = 'Todas';
+    this.busqueda = '';
     this.aplicarFiltros();
   }
 
   aplicarFiltros() {
+    const q = this.busqueda.trim().toLowerCase();
     this.ejerciciosFiltrados = this.todosLosEjercicios.filter(e => {
       const coincideCategoria = this.categoriaSeleccionada === 'Todos' || e.musculo === this.categoriaSeleccionada;
       const coincideDificultad = this.dificultadSeleccionada === 'Todas' || e.dificultad === this.dificultadSeleccionada || !e.dificultad;
-      const coincideBusqueda = e.nombre.toLowerCase().includes(this.busqueda);
+      const coincideBusqueda = !q ||
+        e.nombre.toLowerCase().includes(q) ||
+        (e.musculo || '').toLowerCase().includes(q);
       
       return coincideCategoria && coincideDificultad && coincideBusqueda;
     });
   }
 
-  // 👇 5. La función mágica para regresar con estilo
+  verDetalleEjercicio(item: Ejercicio) {
+    this.ejercicioSeleccionado = item;
+    this.mostrarModalDetalle = true;
+  }
+
+  cerrarDetalle() {
+    this.mostrarModalDetalle = false;
+    setTimeout(() => {
+      if (!this.mostrarModalDetalle) this.ejercicioSeleccionado = null;
+    }, 300);
+  }
+
   regresar() {
     this.navCtrl.back();
   }
-
 }

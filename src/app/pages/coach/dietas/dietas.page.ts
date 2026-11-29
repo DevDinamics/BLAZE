@@ -1,45 +1,43 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { IonicModule, NavController, LoadingController, AlertController, ToastController } from '@ionic/angular';
+import { take } from 'rxjs/operators';
+import { 
+  IonContent, IonIcon, IonModal,
+  NavController, LoadingController, AlertController, ToastController 
+} from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 
-// 👇 Íconos limpios (Outline) + ellipsisVertical para el menú
 import { 
-  arrowBackOutline, addOutline, restaurantOutline, flameOutline, waterOutline, 
-  trashOutline, createOutline, personAddOutline, personOutline, documentTextOutline,
-  folderOpenOutline, ellipsisVertical, copyOutline
+  arrowBackOutline, addOutline, restaurantOutline, flameOutline,
+  trashOutline, createOutline, documentTextOutline,
+  folderOpenOutline, ellipsisHorizontal, copyOutline, searchOutline
 } from 'ionicons/icons';
 
-// 👇 Agregamos deleteDoc y doc para poder borrar
 import { Firestore, collection, query, where, getDocs, doc, deleteDoc } from '@angular/fire/firestore';
 import { AuthService } from 'src/app/services/auth';
-import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-dietas',
   templateUrl: './dietas.page.html',
   styleUrls: ['./dietas.page.scss'],
   standalone: true,
-  imports: [IonicModule, CommonModule, FormsModule, RouterModule]
+  imports: [IonContent, IonIcon, IonModal, CommonModule, FormsModule, RouterModule]
 })
-export class DietasPage implements OnInit, OnDestroy {
+export class DietasPage {
 
   private firestore = inject(Firestore);
   private router = inject(Router);
   
   coachActual: any = null;
-  suscripcionAuth: Subscription | null = null;
   cargando = true;
+  busqueda = '';
 
   vistaActual: 'asignadas' | 'plantillas' = 'asignadas';
   asignadas: any[] = [];
   plantillas: any[] = [];
 
-  // ==========================================
-  // 👇 VARIABLES PARA EL MODAL DE OPCIONES
-  // ==========================================
   mostrarModalOpciones = false;
   dietaSeleccionada: any = null;
 
@@ -51,52 +49,86 @@ export class DietasPage implements OnInit, OnDestroy {
     private toastCtrl: ToastController
   ) {
     addIcons({ 
-      arrowBackOutline, addOutline, restaurantOutline, flameOutline, waterOutline, 
-      trashOutline, createOutline, personAddOutline, personOutline, documentTextOutline,
-      folderOpenOutline, ellipsisVertical, copyOutline
+      arrowBackOutline, addOutline, restaurantOutline, flameOutline,
+      trashOutline, createOutline, documentTextOutline,
+      folderOpenOutline, ellipsisHorizontal, copyOutline, searchOutline
     });
   }
 
-  ngOnInit() {
-    this.suscripcionAuth = this.authService.user$.subscribe(user => {
+  ionViewWillEnter() {
+    this.authService.user$.pipe(take(1)).subscribe(user => {
       if (user) {
         this.coachActual = user;
         this.cargarDietas(user.uid);
+      } else {
+        this.cargando = false;
       }
     });
   }
 
-  ngOnDestroy() {
-    if (this.suscripcionAuth) this.suscripcionAuth.unsubscribe();
+  get asignadasFiltradas(): any[] {
+    const q = this.busqueda.trim().toLowerCase();
+    if (!q) return this.asignadas;
+    return this.asignadas.filter(d =>
+      (d.nombre || '').toLowerCase().includes(q) ||
+      (d.alumnoNombre || '').toLowerCase().includes(q) ||
+      (d.objetivo || '').toLowerCase().includes(q)
+    );
+  }
+
+  get plantillasFiltradas(): any[] {
+    const q = this.busqueda.trim().toLowerCase();
+    if (!q) return this.plantillas;
+    return this.plantillas.filter(p =>
+      (p.nombre || '').toLowerCase().includes(q) ||
+      (p.objetivo || '').toLowerCase().includes(q)
+    );
   }
 
   async cargarDietas(coachId: string) {
     this.cargando = true;
     try {
-      const qAlumnos = query(collection(this.firestore, 'usuarios'), where('coachId', '==', coachId), where('rol', '==', 'alumno'));
-      const snapAlumnos = await getDocs(qAlumnos);
-      
-      const mapaAlumnos: { [key: string]: string } = {};
-      snapAlumnos.forEach(doc => {
-        mapaAlumnos[doc.id] = doc.data()['nombre'];
-      });
+      const qAlumnos = query(
+        collection(this.firestore, 'usuarios'),
+        where('coachId', '==', coachId)
+      );
+      const qDietas = query(
+        collection(this.firestore, 'dietas'),
+        where('coachId', '==', coachId)
+      );
 
-      const qDietas = query(collection(this.firestore, 'dietas'), where('coachId', '==', coachId));
-      const snapDietas = await getDocs(qDietas);
+      // Ejecutamos ambas consultas en paralelo para mayor velocidad
+      const [snapAlumnos, snapDietas] = await Promise.all([
+        getDocs(qAlumnos),
+        getDocs(qDietas)
+      ]);
+      
+      const mapaAlumnos: Record<string, { nombre: string; foto: string }> = {};
+      snapAlumnos.forEach(docSnap => {
+        const data = docSnap.data();
+        const nombreCompleto = `${data['nombre'] || ''} ${data['apellido'] || ''}`.trim();
+        mapaAlumnos[docSnap.id] = {
+          nombre: nombreCompleto || 'Atleta',
+          foto: data['foto'] || ''
+        };
+      });
       
       const tempAsignadas: any[] = [];
       const tempPlantillas: any[] = [];
 
       snapDietas.forEach(docSnap => {
         const d = docSnap.data();
+        const infoAlumno = mapaAlumnos[d['alumnoId']];
+
         const dietaEstructurada = {
           id: docSnap.id,
-          nombre: d['nombrePlan'],
-          objetivo: d['objetivo'],
+          nombre: d['nombrePlan'] || d['nombre'] || 'Plan Nutricional',
+          objetivo: d['objetivo'] || '',
           calorias: d['metas']?.calorias || 0,
-          comidasCount: d['comidas'] ? d['comidas'].length : 0,
+          comidasCount: Array.isArray(d['comidas']) ? d['comidas'].length : 0,
           alumnoId: d['alumnoId'],
-          alumnoNombre: mapaAlumnos[d['alumnoId']] || 'Desconocido', 
+          alumnoNombre: infoAlumno?.nombre || 'Sin asignar',
+          alumnoFoto: infoAlumno?.foto || '',
           esPlantilla: d['esPlantilla'] === true,
           activa: d['activa'],
           rawDoc: d
@@ -104,7 +136,7 @@ export class DietasPage implements OnInit, OnDestroy {
 
         if (dietaEstructurada.esPlantilla) {
           tempPlantillas.push(dietaEstructurada);
-        } else if (dietaEstructurada.activa) { 
+        } else if (dietaEstructurada.activa !== false) { 
           tempAsignadas.push(dietaEstructurada);
         }
       });
@@ -113,21 +145,30 @@ export class DietasPage implements OnInit, OnDestroy {
       this.plantillas = tempPlantillas;
 
     } catch (error) {
-      console.error(error);
+      console.error('Error cargando dietas:', error);
     } finally {
       this.cargando = false;
     }
   }
 
-  regresar() { this.navCtrl.back(); }
+  limpiarNombre(nombre: string): string {
+    if (!nombre) return 'Plantilla sin título';
+    return nombre.replace(/\(Plantilla\)/gi, '').trim();
+  }
+
+  regresar() {
+    this.navCtrl.back();
+  }
 
   cambiarVista(vista: 'asignadas' | 'plantillas') {
     this.vistaActual = vista;
   }
 
-  // ==========================================
-  // 🟢 LÓGICA DEL MENÚ DE OPCIONES
-  // ==========================================
+  crearNuevaDieta() {
+    this.router.navigate(['/coach/crear-dieta'], {
+      queryParams: this.vistaActual === 'plantillas' ? { modo: 'plantilla' } : {}
+    });
+  }
 
   abrirOpciones(dieta: any) {
     this.dietaSeleccionada = dieta;
@@ -136,7 +177,7 @@ export class DietasPage implements OnInit, OnDestroy {
 
   cerrarOpciones() {
     this.mostrarModalOpciones = false;
-    setTimeout(() => this.dietaSeleccionada = null, 300); // Limpiamos después de la animación
+    setTimeout(() => this.dietaSeleccionada = null, 300);
   }
 
   usarPlantilla(dieta: any) {
@@ -147,7 +188,6 @@ export class DietasPage implements OnInit, OnDestroy {
     const dieta = this.dietaSeleccionada;
     this.cerrarOpciones();
     if (dieta) {
-      // Enviamos la dieta al creador en modo "edición"
       this.router.navigate(['/coach/crear-dieta'], { 
         state: { 
           plantilla: dieta,
@@ -163,34 +203,44 @@ export class DietasPage implements OnInit, OnDestroy {
     if (dieta) {
       setTimeout(() => {
         this.confirmarBorrar(dieta);
-      }, 350);
+      }, 320);
     }
   }
 
   async confirmarBorrar(dieta: any) {
     const alert = await this.alertCtrl.create({
-      header: '¿Eliminar Plan?',
-      message: `Se eliminará permanentemente ${dieta.esPlantilla ? 'esta plantilla' : 'este plan asignado'}.`,
+      header: 'Eliminar plan',
+      message: `Se eliminará permanentemente ${dieta.esPlantilla ? 'esta plantilla nutricional' : 'este plan asignado'}.`,
       mode: 'ios',
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         {
-          text: 'Sí, Borrar',
+          text: 'Eliminar',
           role: 'destructive',
           handler: async () => {
-            const loading = await this.loadingCtrl.create({ message: 'Borrando...', mode: 'ios' });
+            const loading = await this.loadingCtrl.create({ message: 'Eliminando...', mode: 'ios' });
             await loading.present();
             try {
-              // 👇 Borramos el documento de Firebase
               await deleteDoc(doc(this.firestore, 'dietas', dieta.id));
               
-              const toast = await this.toastCtrl.create({ message: 'Eliminado correctamente 🗑️', duration: 2000, color: 'success', mode: 'ios' });
+              const toast = await this.toastCtrl.create({ 
+                message: 'Eliminado correctamente', 
+                duration: 2000, 
+                color: 'success', 
+                mode: 'ios' 
+              });
               toast.present();
               
-              // Recargamos la lista
-              this.cargarDietas(this.coachActual.uid); 
+              if (this.coachActual?.uid) {
+                this.cargarDietas(this.coachActual.uid);
+              }
             } catch (error) {
-              const toast = await this.toastCtrl.create({ message: 'Error al borrar', duration: 2000, color: 'danger', mode: 'ios' });
+              const toast = await this.toastCtrl.create({ 
+                message: 'Error al eliminar', 
+                duration: 2000, 
+                color: 'danger', 
+                mode: 'ios' 
+              });
               toast.present();
             } finally {
               loading.dismiss();

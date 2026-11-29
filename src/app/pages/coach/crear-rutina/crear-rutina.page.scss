@@ -1,16 +1,93 @@
-// ─── Wheel picker ─────────────────────────────────────────────────────────────
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+.poppins-font,
+.poppins-font * {
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.glass-toolbar {
+  --background: rgba(238, 243, 248, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  --border-width: 0 0 1px 0;
+  --border-color: rgba(255, 255, 255, 0.8);
+}
+
+.creator-canvas {
+  --background: #eef3f8;
+}
+
+.bento-card {
+  background: #ffffff;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.035);
+}
+
+.sky-banner {
+  background: linear-gradient(135deg, #56a8fb 0%, #2482f5 55%, #1d7dfa 100%);
+  box-shadow: 0 12px 28px rgba(36, 130, 245, 0.22);
+}
+
+.sky-pill {
+  background: linear-gradient(135deg, #56a8fb 0%, #2482f5 55%, #1d7dfa 100%);
+  box-shadow: 0 6px 18px rgba(36, 130, 245, 0.22);
+}
+
+.footer-glass {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid #e2e8f0;
+  box-shadow: none !important;
+  &::before {
+    display: none;
+  }
+}
+
+/* Slider personalizado en azul cielo */
+.custom-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+
+.custom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1d7dfa;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 10px rgba(29, 125, 250, 0.38);
+  cursor: pointer;
+}
+
+.custom-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1d7dfa;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 10px rgba(29, 125, 250, 0.38);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+/* Wheel picker */
 .wheel-col {
-  // Ocultar scrollbar en todos los navegadores
   -ms-overflow-style: none;
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
-
-  // Scroll suave nativo en iOS (momentum scrolling)
   -webkit-overflow-scrolling: touch;
-
-  // Evita que el scroll del wheel burbujee al modal y lo cierre
   overscroll-behavior: contain;
-
-  // Evita el bounce horizontal en iOS que desincroniza el snap
   touch-action: pan-y;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

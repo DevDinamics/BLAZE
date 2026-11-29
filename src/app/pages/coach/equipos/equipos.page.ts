@@ -1,10 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { take } from 'rxjs/operators';
 
-// Architecture Fix: Standalone directo
 import { 
-  IonContent, IonIcon, IonSpinner, IonModal, 
+  IonContent, IonHeader, IonToolbar, IonIcon, IonModal, 
   NavController, ToastController, LoadingController 
 } from '@ionic/angular/standalone';
 
@@ -12,13 +12,12 @@ import { AuthService } from 'src/app/services/auth';
 import { CoachService } from 'src/app/services/coach';
 import { addIcons } from 'ionicons';
 import { 
-  arrowBack, people, add, trash, shareSocial, lockClosed, star, 
-  ellipsisVertical, alertCircle, checkmarkCircle, 
-  copyOutline, shareSocialOutline, keyOutline,
-  rocketOutline, closeOutline, createOutline, trashOutline, warning
+  arrowBackOutline, peopleOutline, addOutline, lockClosedOutline,
+  ellipsisHorizontal, alertCircleOutline, checkmarkOutline, 
+  copyOutline, shareOutline, keyOutline,
+  closeOutline, createOutline, trashOutline, chevronForwardOutline, arrowForwardOutline
 } from 'ionicons/icons';
 
-// Import de Firestore para recalcular miembros reales en vivo
 import { Firestore, collection, query, where, getDocs } from '@angular/fire/firestore';
 
 @Component({
@@ -26,7 +25,7 @@ import { Firestore, collection, query, where, getDocs } from '@angular/fire/fire
   templateUrl: './equipos.page.html',
   styleUrls: ['./equipos.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonIcon, IonSpinner, IonModal]
+  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonToolbar, IonIcon, IonModal]
 })
 export class EquiposPage implements OnInit {
 
@@ -43,6 +42,7 @@ export class EquiposPage implements OnInit {
 
   equipos: any[] = [];
   cargando = true;
+  codigoCopiado: string | null = null;
 
   mostrarModalPro = false;
   mostrarModalOpciones = false;
@@ -63,18 +63,20 @@ export class EquiposPage implements OnInit {
     private coachService: CoachService
   ) {
     addIcons({ 
-      arrowBack, people, add, trash, shareSocial, lockClosed, star, 
-      ellipsisVertical, alertCircle, checkmarkCircle,
-      copyOutline, shareSocialOutline, keyOutline,
-      rocketOutline, closeOutline, createOutline, trashOutline, warning
+      arrowBackOutline, peopleOutline, addOutline, lockClosedOutline,
+      ellipsisHorizontal, alertCircleOutline, checkmarkOutline,
+      copyOutline, shareOutline, keyOutline,
+      closeOutline, createOutline, trashOutline, chevronForwardOutline, arrowForwardOutline
     });
   }
 
-  async ngOnInit() {
-    this.authService.user$.subscribe(async user => {
+  ngOnInit() {
+    this.authService.user$.pipe(take(1)).subscribe(async user => {
       if (user) {
         this.uidCoach = user.uid;
         await this.cargarPerfilYEquipos();
+      } else {
+        this.cargando = false;
       }
     });
   }
@@ -85,7 +87,6 @@ export class EquiposPage implements OnInit {
     try {
       const listaEquipos = await this.coachService.obtenerMisEquipos(this.uidCoach);
 
-      // 🔍 FIX CONTADOR: Verificamos los miembros REALES en Firestore por cada equipo
       this.equipos = await Promise.all(
         listaEquipos.map(async (equipo: any) => {
           const qMiembros = query(
@@ -97,14 +98,12 @@ export class EquiposPage implements OnInit {
           
           return {
             ...equipo,
-            // Sustituimos la cantidad hardcodeada por el conteo real en tiempo de ejecución
             cantidadMiembrosReales: snapMiembros.size 
           };
         })
       );
-
     } catch (error) {
-      console.error('Error cargando equipos', error);
+      console.error('Error cargando equipos:', error);
     } finally {
       this.cargando = false;
     }
@@ -115,7 +114,7 @@ export class EquiposPage implements OnInit {
   }
 
   // ── MODAL FORMULARIO: CREAR / EDITAR ──
-  async crearNuevoEquipo() {
+  crearNuevoEquipo() {
     if (this.equipos.length >= this.miPlan.maxEquipos) {
       this.mostrarModalPro = true;
       return;
@@ -133,7 +132,7 @@ export class EquiposPage implements OnInit {
         this.modoFormEquipo = 'editar';
         this.tempEquipo = { id: equipo.id, nombre: equipo.nombre, desc: equipo.descripcion || '' };
         this.mostrarModalFormEquipo = true;
-      }, 350);
+      }, 300);
     }
   }
 
@@ -143,33 +142,33 @@ export class EquiposPage implements OnInit {
 
   async confirmarFormEquipo() {
     if (!this.tempEquipo.nombre.trim()) {
-      this.mostrarToast('Por favor escribe un nombre.', 'danger');
+      this.mostrarToast('Escribe un nombre para el equipo', 'warning');
       return;
     }
     
     this.cerrarModalFormEquipo();
 
     if (this.modoFormEquipo === 'crear') {
-      await this.guardarEquipoEnNube(this.tempEquipo.nombre, this.tempEquipo.desc);
+      await this.guardarEquipoEnNube(this.tempEquipo.nombre.trim(), this.tempEquipo.desc.trim());
     } else {
-      await this.coachService.actualizarEquipo(this.tempEquipo.id, this.tempEquipo.nombre);
-      this.mostrarToast('Nombre actualizado con éxito', 'success');
+      await this.coachService.actualizarEquipo(this.tempEquipo.id, this.tempEquipo.nombre.trim());
+      this.mostrarToast('Nombre actualizado', 'success');
       await this.cargarPerfilYEquipos();
     }
   }
 
   async guardarEquipoEnNube(nombre: string, desc: string) {
     if (!this.uidCoach) return;
-    const loading = await this.loadingCtrl.create({ message: 'Creando equipo...', mode: 'ios' });
+    const loading = await this.loadingCtrl.create({ message: 'Creando grupo...', mode: 'ios' });
     await loading.present();
 
     try {
       await this.coachService.crearEquipo(nombre, this.uidCoach, this.miPlan.tipo);
       await this.cargarPerfilYEquipos();
-      this.mostrarToast('Equipo creado con éxito', 'success');
+      this.mostrarToast('Equipo creado correctamente', 'success');
     } catch (error) {
       console.error(error);
-      this.mostrarToast('Error al crear equipo', 'danger');
+      this.mostrarToast('Error al crear el equipo', 'danger');
     } finally {
       loading.dismiss();
     }
@@ -185,10 +184,10 @@ export class EquiposPage implements OnInit {
     this.mostrarModalOpciones = false;
     setTimeout(() => {
       if (!this.mostrarModalOpciones) this.equipoSeleccionado = null;
-    }, 400);
+    }, 350);
   }
 
-  // ── MODAL ELIMINAR (PELIGRO) ──
+  // ── MODAL ELIMINAR ──
   iniciarBorradoEquipo() {
     const equipo = this.equipoSeleccionado;
     if (equipo) {
@@ -196,9 +195,9 @@ export class EquiposPage implements OnInit {
     }
   }
 
-  async confirmarBorrar(equipo: any) {
-    if (!equipo || !equipo.id) {
-      this.mostrarToast('Error: El equipo no tiene ID', 'danger');
+  confirmarBorrar(equipo: any) {
+    if (!equipo?.id) {
+      this.mostrarToast('Error: identificador de equipo no disponible', 'danger');
       return;
     }
     this.mostrarModalOpciones = false; 
@@ -206,7 +205,7 @@ export class EquiposPage implements OnInit {
     
     setTimeout(() => {
       this.mostrarModalBorrar = true;
-    }, 350);
+    }, 300);
   }
 
   cerrarModalBorrar() {
@@ -224,7 +223,7 @@ export class EquiposPage implements OnInit {
     
     try {
       await this.coachService.eliminarEquipo(equipo.id, equipo.miembros || []);
-      this.mostrarToast('Equipo eliminado', 'warning');
+      this.mostrarToast('Equipo eliminado', 'medium');
       await this.cargarPerfilYEquipos();
     } catch (error) {
       console.error('Error al borrar:', error);
@@ -236,17 +235,33 @@ export class EquiposPage implements OnInit {
 
   async copiarCodigo(codigo: string) {
     await navigator.clipboard.writeText(codigo);
-    this.mostrarToast('Código copiado al portapapeles', 'warning');
+    this.codigoCopiado = codigo;
+    this.mostrarToast('Código copiado al portapapeles', 'success');
+    setTimeout(() => {
+      if (this.codigoCopiado === codigo) this.codigoCopiado = null;
+    }, 2000);
+  }
+
+  async compartirCodigo(equipo: any) {
+    const texto = `Únete a mi grupo de entrenamiento "${equipo.nombre}" en la app usando el código: ${equipo.codigo}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: equipo.nombre, text: texto });
+      } catch {
+        // Usuario canceló el diálogo nativo
+      }
+    } else {
+      await this.copiarCodigo(equipo.codigo);
+    }
   }
 
   async mostrarToast(mensaje: string, color: string) {
     const toast = await this.toastCtrl.create({
       message: mensaje,
-      duration: 1500,
-      color: color,
+      duration: 2000,
+      color,
       position: 'top',
-      mode: 'ios',
-      icon: color === 'success' ? 'checkmark-circle' : 'alert-circle'
+      mode: 'ios'
     });
     toast.present();
   }

@@ -1,9 +1,10 @@
 import { Component, OnInit, AfterViewInit, ViewChildren, QueryList, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { take } from 'rxjs/operators';
 import { 
   IonContent, IonIcon, IonModal, IonHeader, IonToolbar, IonFooter,
-  NavController, ToastController, LoadingController, ModalController, AlertController
+  NavController, ToastController, LoadingController, ModalController 
 } from '@ionic/angular/standalone'; 
 import { ActivatedRoute } from '@angular/router'; 
 import { CoachService } from 'src/app/services/coach';
@@ -14,9 +15,7 @@ import { addIcons } from 'ionicons';
 import { 
   arrowBack, copyOutline, searchOutline, documentTextOutline, personOutline, 
   chevronDownOutline, createOutline, barbellOutline, trashOutline, flashOutline, 
-  addCircleOutline, closeOutline, downloadOutline, checkmarkOutline, saveOutline,
-  timeOutline, add, time, folderOpenOutline, list, swapHorizontal, flameOutline, 
-  calendarOutline, notificationsOutline, alertCircleOutline
+  addCircleOutline, closeOutline, downloadOutline, checkmarkOutline, saveOutline, add
 } from 'ionicons/icons';
 
 @Component({
@@ -41,7 +40,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
   rutinaId: string | null = null; 
   uidCoach: string | null = null;
   cargandoDatos = true;
-  esModoPlantilla = false; // 👈 Maneja la UI
+  esModoPlantilla = false;
   sesionActivaIndex = 0; 
 
   iconArrowBack = arrowBack;
@@ -59,6 +58,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
   iconDownload = downloadOutline;
   iconCheckmark = checkmarkOutline;
   iconSave = saveOutline;
+  iconAdd = add;
 
   rutina = {
     nombre: '',
@@ -66,17 +66,16 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     semanas: 4, 
     nivel: 'Intermedio',
     sesiones: [
-      { nombre: 'DÍA 1 – PUSH', ejercicios: [] as any[] },
-      { nombre: 'DÍA 2 – PULL', ejercicios: [] as any[] },
-      { nombre: 'DÍA 3 – LEGS', ejercicios: [] as any[] },
-      { nombre: 'DÍA 4 – PUSH 2', ejercicios: [] as any[] },
-      { nombre: 'DÍA 5 – PULL 2', ejercicios: [] as any[] },
-      { nombre: 'DÍA 6 – LEGS 2', ejercicios: [] as any[] }
+      { nombre: 'Día 1 · Push', ejercicios: [] as any[] },
+      { nombre: 'Día 2 · Pull', ejercicios: [] as any[] },
+      { nombre: 'Día 3 · Legs', ejercicios: [] as any[] },
+      { nombre: 'Día 4 · Push 2', ejercicios: [] as any[] },
+      { nombre: 'Día 5 · Pull 2', ejercicios: [] as any[] },
+      { nombre: 'Día 6 · Legs 2', ejercicios: [] as any[] }
     ]
   };
 
   alumnos: any[] = []; 
-  rutinasActivasDelCoach: any[] = []; 
   misPlantillas: any[] = [];
   plantillasFiltradas: any[] = [];
   
@@ -97,37 +96,22 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     private toastCtrl: ToastController,
     private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
-    private alertCtrl: AlertController, 
     private route: ActivatedRoute 
   ) {
     addIcons({ 
-      'arrow-back': arrowBack,
-      'copy-outline': copyOutline,
-      'search-outline': searchOutline,
-      'document-text-outline': documentTextOutline,
-      'person-outline': personOutline,
-      'chevron-down-outline': chevronDownOutline,
-      'create-outline': createOutline,
-      'barbell-outline': barbellOutline,
-      'trash-outline': trashOutline,
-      'flash-outline': flashOutline,
-      'add-circle-outline': addCircleOutline,
-      'close-outline': closeOutline,
-      'download-outline': downloadOutline,
-      'checkmark-outline': checkmarkOutline,
-      'save-outline': saveOutline,
       arrowBack, copyOutline, searchOutline, documentTextOutline, personOutline, 
       chevronDownOutline, createOutline, barbellOutline, trashOutline, flashOutline, 
-      addCircleOutline, closeOutline, downloadOutline, checkmarkOutline, saveOutline,
-      timeOutline, add, time, folderOpenOutline, list, swapHorizontal, flameOutline, 
-      calendarOutline, notificationsOutline, alertCircleOutline
+      addCircleOutline, closeOutline, downloadOutline, checkmarkOutline, saveOutline, add
     });
   }
 
   ngAfterViewInit() {}
 
+  get alumnoSeleccionado(): any {
+    return this.alumnos.find(a => a.uid === this.rutina.alumnoId) || null;
+  }
+
   ngOnInit() {
-    // 🎯 Detecta si la URL trae modo=plantilla o esPlantilla=true (Matrix Params o Query Params)
     const params = this.route.snapshot.params;
     const queryParams = this.route.snapshot.queryParams;
     
@@ -139,25 +123,26 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
       this.esModoPlantilla = true;
     }
 
-    this.authService.user$.subscribe(async user => {
+    this.authService.user$.pipe(take(1)).subscribe(async user => {
       if (user) {
         this.uidCoach = user.uid; 
         const todosAlumnos = await this.coachService.obtenerMisAlumnos(this.uidCoach);
         this.alumnos = todosAlumnos.filter((a: any) => a.uid !== this.uidCoach);
-        const todasRutinas: any = await this.coachService.obtenerMisRutinas(this.uidCoach); 
-        this.rutinasActivasDelCoach = todasRutinas.filter((r: any) => r.active === true && !r.esPlantilla);
         this.misPlantillas = await this.coachService.obtenerMisPlantillas(this.uidCoach);
         this.plantillasFiltradas = [...this.misPlantillas];
         
         this.rutinaId = this.route.snapshot.paramMap.get('id');
-        if (this.rutinaId) await this.cargarDatosParaEditar(this.rutinaId);
-        else this.cargandoDatos = false; 
+        if (this.rutinaId) {
+          await this.cargarDatosParaEditar(this.rutinaId);
+        } else {
+          this.cargandoDatos = false; 
+        }
       }
     });
   }
 
   async cargarDatosParaEditar(id: string) {
-    const loading = await this.loadingCtrl.create({ message: 'Cargando...', mode: 'ios' });
+    const loading = await this.loadingCtrl.create({ message: 'Cargando plan...', mode: 'ios' });
     await loading.present();
     try {
       const datos: any = await this.coachService.obtenerRutinaPorId(id); 
@@ -165,8 +150,29 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
         this.rutina = { ...this.rutina, ...datos };
         this.esModoPlantilla = (datos.esPlantilla === true);
       }
-    } catch(e) { console.error(e); }
-    finally { loading.dismiss(); this.cargandoDatos = false; }
+    } catch (e) { 
+      console.error(e); 
+    } finally { 
+      loading.dismiss(); 
+      this.cargandoDatos = false; 
+    }
+  }
+
+  agregarSesion() {
+    const siguienteNum = this.rutina.sesiones.length + 1;
+    this.rutina.sesiones.push({
+      nombre: `Día ${siguienteNum} · Sesión`,
+      ejercicios: []
+    });
+    this.sesionActivaIndex = this.rutina.sesiones.length - 1;
+  }
+
+  eliminarSesionActual() {
+    if (this.rutina.sesiones.length <= 1) return;
+    this.rutina.sesiones.splice(this.sesionActivaIndex, 1);
+    if (this.sesionActivaIndex >= this.rutina.sesiones.length) {
+      this.sesionActivaIndex = this.rutina.sesiones.length - 1;
+    }
   }
 
   async agregarEjercicio() {
@@ -199,8 +205,8 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
   }
 
   async guardarRutina() {
-    if (!this.rutina.nombre) return this.mostrarToast('Agrega un nombre al plan', 'warning');
-    if (!this.esModoPlantilla && !this.rutina.alumnoId) return this.mostrarToast('Selecciona a un alumno', 'warning');
+    if (!this.rutina.nombre.trim()) return this.mostrarToast('Agrega un nombre al plan', 'warning');
+    if (!this.esModoPlantilla && !this.rutina.alumnoId) return this.mostrarToast('Selecciona un atleta', 'warning');
     this.ejecutarGuardadoFinal();
   }
 
@@ -208,13 +214,17 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     const loading = await this.loadingCtrl.create({ message: 'Guardando...', mode: 'ios' });
     await loading.present();
     try {
-      // ⚡ FIX: Guardamos la propiedad esPlantilla según el modo actual
-      await this.coachService.crearRutina({ 
-        ...this.rutina, 
-        coachId: this.uidCoach, 
+      const payload: any = {
+        ...this.rutina,
+        coachId: this.uidCoach,
         active: true,
-        esPlantilla: this.esModoPlantilla 
-      });
+        esPlantilla: this.esModoPlantilla
+      };
+      if (this.rutinaId) {
+        payload.id = this.rutinaId;
+      }
+
+      await this.coachService.crearRutina(payload);
       
       const msj = this.esModoPlantilla ? 'Plantilla guardada con éxito' : 'Plan asignado con éxito';
       this.mostrarToast(msj, 'success');
@@ -243,12 +253,10 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
       this.pickerOpciones = Array.from({ length: 10 }, (_, i) => ({ text: `${i + 1}`, value: i + 1 }));
       this.pickerValorSeleccionado  = ej.series;
       this.pickerValorSeleccionado2 = null;
-
     } else if (tipo === 'reps') {
       this.pickerOpciones = Array.from({ length: 30 }, (_, i) => ({ text: `${i + 1}`, value: i + 1 }));
       this.pickerValorSeleccionado  = ej.repsMin ?? 8;
       this.pickerValorSeleccionado2 = ej.repsMax ?? 12;
-
     } else {
       this.pickerOpciones = [
         { text: '15s',   value: 15  },
@@ -289,11 +297,9 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
 
     if (this.pickerTipo === 'series') {
       ej.series = this.pickerValorSeleccionado;
-
     } else if (this.pickerTipo === 'reps') {
       ej.repsMin = this.pickerValorSeleccionado  ?? ej.repsMin;
       ej.repsMax = this.pickerValorSeleccionado2 ?? ej.repsMax;
-
     } else {
       ej.descanso = this.pickerValorSeleccionado;
     }
@@ -332,7 +338,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
   regresar() { this.navCtrl.back(); }
 
   async mostrarToast(m: string, c: string) {
-    const t = await this.toastCtrl.create({ message: m, duration: 2000, color: c, mode: 'ios' });
+    const t = await this.toastCtrl.create({ message: m, duration: 2200, color: c, mode: 'ios' });
     t.present();
   }
 
@@ -353,6 +359,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
 
   seleccionarPlantilla(p: any) {
     this.rutina.sesiones = JSON.parse(JSON.stringify(p.sesiones || []));
+    this.sesionActivaIndex = 0;
     this.cerrarModalPlantillas();
   }
 }
