@@ -1,17 +1,51 @@
-.animate-pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+.poppins-font,
+.poppins-font * {
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+.glass-toolbar {
+  --background: rgba(238, 243, 248, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  --border-width: 0 0 1px 0;
+  --border-color: rgba(255, 255, 255, 0.85);
+}
+
+.rutina-canvas {
+  --background: #eef3f8;
+}
+
+.bento-card {
+  background: #ffffff;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.035);
+}
+
+.sky-pill {
+  background: linear-gradient(135deg, #56a8fb 0%, #2482f5 55%, #1d7dfa 100%);
+  box-shadow: 0 6px 18px rgba(36, 130, 245, 0.22);
+}
+
+.footer-glass {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid #e2e8f0;
+  box-shadow: none !important;
+  &::before {
+    display: none;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
-/* 🧹 Ocultar flechas nativas de incremento/decremento en inputs de número */
+/* Ocultar flechas nativas de inputs numéricos */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -19,5 +53,20 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 input[type="number"] {
-  -moz-appearance: textfield; /* Para Firefox */
+  -moz-appearance: textfield;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

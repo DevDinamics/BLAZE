@@ -1,102 +1,150 @@
-<ion-content [fullscreen]="true" style="--background: #0a0a0a;">
-  
-  <div class="min-h-full bg-[#0a0a0a] flex flex-col font-sans text-white">
-    
-    <div class="px-6 pt-14 pb-4 flex items-center justify-between gap-4">
-      <button (click)="pasoAnterior()" [disabled]="pasoActual === 1" 
-              class="h-8 w-8 flex items-center justify-center rounded-full disabled:opacity-0 active:scale-90 transition-all bg-white/5 hover:bg-white/10">
-        <ion-icon [icon]="iconArrowBack" class="text-xl text-white"></ion-icon>
+<ion-content [fullscreen]="true" class="onboarding-canvas">
+  <div class="min-h-full bg-[#080a0f] flex flex-col justify-between text-white poppins-font relative overflow-hidden">
+
+    <!-- Destello ambiental sutil -->
+    <div class="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-80 w-80 sm:h-[420px] sm:w-[420px] rounded-full bg-[#1d7dfa]/15 blur-[110px]"></div>
+
+    <!-- ============================================== -->
+    <!-- BARRA SUPERIOR DE PROGRESO                     -->
+    <!-- ============================================== -->
+    <header *ngIf="!preparandoExperiencia" class="w-full max-w-xl mx-auto px-5 pt-safe pt-6 pb-3 flex items-center justify-between gap-4 relative z-10">
+      <button (click)="pasoAnterior()" 
+              [disabled]="pasoActual === 1" 
+              class="h-10 w-10 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 border border-white/10 disabled:opacity-0 active:scale-90 transition-all shrink-0">
+        <ion-icon [icon]="iconArrowBack" class="text-lg text-white"></ion-icon>
       </button>
 
-      <div class="flex-1 flex gap-1 h-1.5">
+      <div class="flex-1 flex gap-1.5 h-1.5">
         <div *ngFor="let p of generarArregloPasos(); let i = index" 
-             class="flex-1 h-full rounded-full transition-colors duration-300"
-             [ngClass]="i < pasoActual ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.5)]' : 'bg-gray-800'">
+             class="flex-1 h-full rounded-full transition-all duration-300"
+             [ngClass]="i < pasoActual ? 'sky-bar' : 'bg-white/10'">
         </div>
       </div>
 
-      <span class="text-xs font-bold text-gray-500 w-8 text-right">{{ pasoActual }}/{{ totalPasos }}</span>
-    </div>
+      <span class="text-xs font-semibold text-slate-400 w-10 text-right tabular-nums">
+        {{ pasoActual }}/{{ totalPasos }}
+      </span>
+    </header>
 
-    <div class="flex-1 px-6 pt-6 overflow-y-auto pb-20">
-      
-      <div *ngIf="pasoActual === 1" class="animate-fade-in">
-        <h1 class="text-3xl font-bold text-center mb-2 tracking-tight">¿Cómo quieres usar Blaze?</h1>
-        <p class="text-gray-400 text-sm text-center mb-10">Elige tu rol para personalizar tu experiencia</p>
+    <!-- ============================================== -->
+    <!-- CONTENIDO DE PASOS                             -->
+    <!-- ============================================== -->
+    <main *ngIf="!preparandoExperiencia" class="flex-1 w-full max-w-xl mx-auto px-5 pt-4 pb-8 flex flex-col justify-center relative z-10">
 
-        <button (click)="seleccionarRol('atleta')" 
-                class="w-full bg-[#111111] p-5 rounded-3xl flex items-center gap-4 mb-4 border-2 transition-all duration-300 active:scale-[0.98]"
-                [ngClass]="datos.rol === 'atleta' ? 'border-white scale-105 shadow-lg shadow-white/10 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'">
-          <ion-icon [icon]="iconPerson" class="text-2xl" [ngClass]="datos.rol === 'atleta' ? 'text-white' : 'text-gray-500'"></ion-icon>
-          <div class="text-left">
-            <p class="font-bold text-base text-white">Atleta</p>
-            <p class="text-gray-500 text-xs mt-0.5">Entrena, sigue tu progreso y alcanza tus metas</p>
-          </div>
-        </button>
+      <!-- PASO 1: SELECCIÓN DE ROL -->
+      <div *ngIf="pasoActual === 1" class="animate-fade-up">
+        <div class="text-center mb-8">
+          <span class="inline-block px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-sky-400 text-[11px] font-semibold mb-3">
+            Bienvenido a Blaze
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">¿Cómo vas a usar la plataforma?</h1>
+          <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Selecciona tu perfil para configurar tu espacio de trabajo</p>
+        </div>
 
-        <button (click)="seleccionarRol('coach')" 
-                class="w-full bg-[#111111] p-5 rounded-3xl flex items-center gap-4 border-2 transition-all duration-300 active:scale-[0.98]"
-                [ngClass]="datos.rol === 'coach' ? 'border-white scale-105 shadow-lg shadow-white/10 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'">
-          <ion-icon [icon]="iconPeople" class="text-2xl" [ngClass]="datos.rol === 'coach' ? 'text-white' : 'text-gray-500'"></ion-icon>
-          <div class="text-left">
-            <p class="font-bold text-base text-white">Instructor</p>
-            <p class="text-gray-500 text-xs mt-0.5">Gestiona estudiantes y crea planes personalizados</p>
-          </div>
-        </button>
+        <div class="space-y-3.5">
+          <button (click)="seleccionarRol('atleta')" 
+                  class="w-full bg-[#11151f] hover:bg-[#151a26] p-5 sm:p-6 rounded-[28px] flex items-center gap-4 border transition-all duration-300 text-left active:scale-[0.99]"
+                  [ngClass]="datos.rol === 'atleta' ? 'border-[#2482f5] ring-2 ring-[#2482f5]/30' : 'border-white/5 opacity-75 hover:opacity-100'">
+            <div class="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 transition-colors"
+                 [ngClass]="datos.rol === 'atleta' ? 'sky-pill text-white' : 'bg-white/5 text-slate-400'">
+              <ion-icon [icon]="iconPerson" class="text-2xl"></ion-icon>
+            </div>
+            <div class="flex-1">
+              <p class="font-semibold text-base text-white">Atleta</p>
+              <p class="text-slate-400 text-xs mt-0.5 leading-relaxed">
+                Sigue tu plan de entrenamiento, registra cargas, controla tu dieta y mide tu progreso.
+              </p>
+            </div>
+          </button>
+
+          <button (click)="seleccionarRol('coach')" 
+                  class="w-full bg-[#11151f] hover:bg-[#151a26] p-5 sm:p-6 rounded-[28px] flex items-center gap-4 border transition-all duration-300 text-left active:scale-[0.99]"
+                  [ngClass]="datos.rol === 'coach' ? 'border-[#2482f5] ring-2 ring-[#2482f5]/30' : 'border-white/5 opacity-75 hover:opacity-100'">
+            <div class="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 transition-colors"
+                 [ngClass]="datos.rol === 'coach' ? 'sky-pill text-white' : 'bg-white/5 text-slate-400'">
+              <ion-icon [icon]="iconPeople" class="text-2xl"></ion-icon>
+            </div>
+            <div class="flex-1">
+              <p class="font-semibold text-base text-white">Entrenador / Coach</p>
+              <p class="text-slate-400 text-xs mt-0.5 leading-relaxed">
+                Gestiona tus equipos, diseña rutinas, asigna planes nutricionales y valida avances.
+              </p>
+            </div>
+          </button>
+        </div>
       </div>
 
+      <!-- ============================================== -->
+      <!-- FLUJO ATLETA                                   -->
+      <!-- ============================================== -->
       <ng-container *ngIf="datos.rol === 'atleta'">
-        
-        <div *ngIf="pasoActual === 2" class="animate-fade-in text-center">
-          <h1 class="text-3xl font-bold mb-2 tracking-tight">¿Cuál es tu género?</h1>
-          <p class="text-gray-400 text-sm mb-10">Lo usamos para personalizar tu plan de entrenamiento</p>
+
+        <!-- PASO 2: GÉNERO -->
+        <div *ngIf="pasoActual === 2" class="animate-fade-up">
+          <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">¿Cuál es tu género?</h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Permite estimar mejor tus requerimientos energéticos</p>
+          </div>
 
           <div class="space-y-3">
             <button *ngFor="let gen of ['Hombre', 'Mujer', 'Prefiero no decirlo']"
                     (click)="datos.genero = gen"
-                    class="w-full bg-[#111111] p-5 rounded-2xl flex items-center gap-4 border-2 transition-all duration-300 active:scale-[0.98]"
-                    [ngClass]="datos.genero === gen ? 'border-white shadow-lg shadow-white/10 opacity-100 scale-105' : 'border-transparent opacity-50 hover:opacity-100'">
-              <ion-icon [icon]="iconPerson" class="text-xl" [ngClass]="datos.genero === gen ? 'text-white' : 'text-gray-500'"></ion-icon>
-              <span class="font-bold text-sm">{{ gen }}</span>
+                    class="w-full bg-[#11151f] p-5 rounded-3xl flex items-center justify-between border transition-all duration-200 active:scale-[0.99]"
+                    [ngClass]="datos.genero === gen ? 'border-[#2482f5] ring-2 ring-[#2482f5]/30' : 'border-white/5 opacity-70 hover:opacity-100'">
+              <div class="flex items-center gap-3.5">
+                <div class="h-10 w-10 rounded-xl flex items-center justify-center"
+                     [ngClass]="datos.genero === gen ? 'sky-pill text-white' : 'bg-white/5 text-slate-400'">
+                  <ion-icon [icon]="iconPerson" class="text-lg"></ion-icon>
+                </div>
+                <span class="font-semibold text-sm text-white">{{ gen }}</span>
+              </div>
+              <ion-icon *ngIf="datos.genero === gen" [icon]="iconCheckmark" class="text-sky-400 text-xl"></ion-icon>
             </button>
           </div>
         </div>
 
-        <!-- CALENDARIO ESTILO IOS -->
-        <div *ngIf="pasoActual === 3" class="animate-fade-in text-center w-full max-w-sm mx-auto">
-          <h1 class="text-3xl font-bold mb-2 tracking-tight">¿Cuándo naciste?</h1>
-          <p class="text-gray-400 text-sm mb-10">Debes tener al menos 18 años para unirte.</p>
+        <!-- PASO 3: FECHA DE NACIMIENTO -->
+        <div *ngIf="pasoActual === 3" class="animate-fade-up text-center">
+          <div class="mb-8">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">¿Cuándo naciste?</h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Necesario para calcular tu edad y zonas de esfuerzo (+18 años)</p>
+          </div>
 
           <button id="abrir-calendario" 
-                  class="w-full bg-[#111111] rounded-3xl p-6 border-2 transition-all flex flex-col items-center justify-center gap-2 active:scale-95" 
-                  [ngClass]="datos.fechaNacimiento ? 'border-white shadow-[0_0_15px_rgba(255,255,255,0.1)]' : 'border-gray-800'">
+                  class="w-full bg-[#11151f] rounded-[28px] p-7 border transition-all flex flex-col items-center justify-center gap-2 active:scale-[0.99]" 
+                  [ngClass]="datos.fechaNacimiento ? 'border-[#2482f5] ring-2 ring-[#2482f5]/25' : 'border-white/10'">
             
-            <ion-icon [icon]="iconCalendar" class="text-4xl mb-2" [ngClass]="datos.fechaNacimiento ? 'text-white' : 'text-gray-500'"></ion-icon>
+            <div class="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center mb-1">
+              <ion-icon [icon]="iconCalendar" class="text-2xl" [ngClass]="datos.fechaNacimiento ? 'text-sky-400' : 'text-slate-400'"></ion-icon>
+            </div>
             
-            <span *ngIf="!datos.fechaNacimiento" class="text-gray-400 font-bold">Toca para seleccionar</span>
+            <span *ngIf="!datos.fechaNacimiento" class="text-slate-400 font-semibold text-sm">
+              Toca para seleccionar fecha
+            </span>
             
-            <span *ngIf="datos.fechaNacimiento" class="text-2xl font-bold text-white">
+            <span *ngIf="datos.fechaNacimiento" class="text-xl sm:text-2xl font-bold text-white">
               {{ datos.fechaNacimiento | date:'dd / MM / yyyy' }}
             </span>
           </button>
 
-          <div *ngIf="datos.fechaNacimiento" class="mt-8 animate-fade-in">
-            <div class="inline-block bg-white/5 px-8 py-5 rounded-3xl border border-white/10 shadow-xl">
-               <p class="text-xs text-gray-500 font-bold uppercase tracking-widest mb-1">Tu edad actual</p>
-               <p class="text-5xl font-extrabold text-white">{{ edadMostrada }}<span class="text-xl text-gray-500 ml-1 font-medium">años</span></p>
+          <div *ngIf="datos.fechaNacimiento && edadMostrada" class="mt-6 animate-fade-up">
+            <div class="inline-flex items-baseline gap-2 bg-[#11151f] px-7 py-4 rounded-2xl border border-white/10">
+              <span class="text-xs text-slate-400 font-medium">Edad calculada:</span>
+              <span class="text-2xl font-bold text-sky-400">{{ edadMostrada }}</span>
+              <span class="text-xs text-slate-400 font-medium">años</span>
             </div>
           </div>
 
-          <ion-modal trigger="abrir-calendario" handle="true" [initialBreakpoint]="0.6" [breakpoints]="[0, 0.6]" class="ion-datetime-modal">
+          <ion-modal trigger="abrir-calendario" handle="true" [initialBreakpoint]="0.55" [breakpoints]="[0, 0.55]" class="ion-datetime-modal">
             <ng-template>
-              <div class="bg-[#111111] h-full flex flex-col pt-4 rounded-t-3xl pb-10">
-                <h2 class="text-white text-center font-bold text-lg mb-2">Selecciona tu fecha</h2>
+              <div class="bg-[#11151f] h-full flex flex-col pt-4 rounded-t-3xl pb-8 poppins-font">
+                <h2 class="text-white text-center font-semibold text-base mb-2">Fecha de nacimiento</h2>
                 <ion-datetime 
                   mode="ios"
                   presentation="date" 
                   [(ngModel)]="datos.fechaNacimiento" 
                   (ionChange)="actualizarEdad()"
-                  max="2026-12-31"
+                  max="2008-12-31"
                   class="mx-auto custom-dark-calendar">
                 </ion-datetime>
               </div>
@@ -104,144 +152,264 @@
           </ion-modal>
         </div>
 
-        <div *ngIf="pasoActual === 4" class="animate-fade-in text-center">
-          <h1 class="text-3xl font-bold mb-2 tracking-tight">Tus medidas</h1>
-          <p class="text-gray-400 text-sm mb-10">Necesarias para calcular tu IMC y calorías</p>
+        <!-- PASO 4: MEDIDAS CORPORALES -->
+        <div *ngIf="pasoActual === 4" class="animate-fade-up">
+          <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Tus medidas actuales</h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Base para calcular tu IMC, cargas y plan nutricional</p>
+          </div>
 
-          <div class="flex flex-col gap-5 items-center">
-            <div class="w-full bg-[#111111] rounded-3xl p-6 border-2 border-transparent focus-within:border-white transition-all flex justify-between items-center">
-               <span class="text-gray-500 font-bold text-sm uppercase">Peso</span>
-               <div class="flex items-baseline gap-2">
-                 <input type="number" [(ngModel)]="datos.peso" placeholder="70"
-                        class="bg-transparent text-white font-bold text-5xl w-24 text-right outline-none placeholder-gray-800">
-                 <span class="text-lg text-gray-500 font-bold">kg</span>
-               </div>
+          <div class="space-y-4">
+            <div class="w-full bg-[#11151f] rounded-[28px] p-6 border border-white/5 focus-within:border-[#2482f5] transition-all flex justify-between items-center">
+              <div>
+                <p class="text-white font-semibold text-sm">Peso corporal</p>
+                <p class="text-slate-400 text-xs mt-0.5">En kilogramos</p>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <input type="number" 
+                       inputmode="decimal"
+                       [(ngModel)]="datos.peso" 
+                       placeholder="70"
+                       class="bg-transparent text-white font-bold text-4xl w-24 text-right outline-none placeholder-slate-700">
+                <span class="text-sm text-sky-400 font-semibold">kg</span>
+              </div>
             </div>
 
-            <div class="w-full bg-[#111111] rounded-3xl p-6 border-2 border-transparent focus-within:border-white transition-all flex justify-between items-center">
-               <span class="text-gray-500 font-bold text-sm uppercase">Estatura</span>
-               <div class="flex items-baseline gap-2">
-                 <input type="number" [(ngModel)]="datos.estatura" placeholder="170"
-                        class="bg-transparent text-white font-bold text-5xl w-24 text-right outline-none placeholder-gray-800">
-                 <span class="text-lg text-gray-500 font-bold">cm</span>
-               </div>
+            <div class="w-full bg-[#11151f] rounded-[28px] p-6 border border-white/5 focus-within:border-[#2482f5] transition-all flex justify-between items-center">
+              <div>
+                <p class="text-white font-semibold text-sm">Estatura</p>
+                <p class="text-slate-400 text-xs mt-0.5">En centímetros</p>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <input type="number" 
+                       inputmode="numeric"
+                       [(ngModel)]="datos.estatura" 
+                       placeholder="175"
+                       class="bg-transparent text-white font-bold text-4xl w-24 text-right outline-none placeholder-slate-700">
+                <span class="text-sm text-sky-400 font-semibold">cm</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div *ngIf="pasoActual === 5" class="animate-fade-in text-center">
-          <h1 class="text-3xl font-bold mb-2 tracking-tight">¿Cuál es tu objetivo?</h1>
-          <p class="text-gray-400 text-sm mb-10">Adaptamos tu plan a tu meta principal</p>
+        <!-- PASO 5: OBJETIVO PRINCIPAL -->
+        <div *ngIf="pasoActual === 5" class="animate-fade-up">
+          <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">¿Cuál es tu objetivo?</h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Tu entrenador estructurará tus bloques en torno a esta meta</p>
+          </div>
 
-          <div class="space-y-3 text-left">
-            <button (click)="datos.objetivo = 'Perder peso'"
-                    class="w-full bg-[#111111] p-5 rounded-3xl flex items-center gap-4 border-2 transition-all duration-300 active:scale-[0.98]"
-                    [ngClass]="datos.objetivo === 'Perder peso' ? 'border-white scale-105 shadow-lg shadow-white/10 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'">
-              <div class="h-10 w-10 rounded-full bg-gray-900 flex items-center justify-center shrink-0">
-                <ion-icon [icon]="iconScale" class="text-xl text-gray-300"></ion-icon>
+          <div class="space-y-3">
+            <button *ngFor="let obj of opcionesObjetivo"
+                    (click)="datos.objetivo = obj.value"
+                    class="w-full bg-[#11151f] p-5 rounded-[28px] flex items-center gap-4 border transition-all duration-200 text-left active:scale-[0.99]"
+                    [ngClass]="datos.objetivo === obj.value ? 'border-[#2482f5] ring-2 ring-[#2482f5]/30' : 'border-white/5 opacity-75 hover:opacity-100'">
+              <div class="h-11 w-11 rounded-2xl flex items-center justify-center shrink-0"
+                   [ngClass]="datos.objetivo === obj.value ? 'sky-pill text-white' : 'bg-white/5 text-slate-400'">
+                <ion-icon [icon]="obj.icon" class="text-xl"></ion-icon>
               </div>
-              <div>
-                <p class="font-bold text-sm text-white">Perder peso</p>
-                <p class="text-gray-500 text-[11px] mt-0.5">Reducir grasa corporal de forma saludable</p>
+              <div class="flex-1">
+                <p class="font-semibold text-sm text-white">{{ obj.label }}</p>
+                <p class="text-slate-400 text-xs mt-0.5">{{ obj.desc }}</p>
               </div>
-            </button>
-
-            <button (click)="datos.objetivo = 'Ganar músculo'"
-                    class="w-full bg-[#111111] p-5 rounded-3xl flex items-center gap-4 border-2 transition-all duration-300 active:scale-[0.98]"
-                    [ngClass]="datos.objetivo === 'Ganar músculo' ? 'border-white scale-105 shadow-lg shadow-white/10 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'">
-              <div class="h-10 w-10 rounded-full bg-gray-900 flex items-center justify-center shrink-0">
-                <ion-icon [icon]="iconBarbell" class="text-xl text-gray-300"></ion-icon>
-              </div>
-              <div>
-                <p class="font-bold text-sm text-white">Ganar músculo</p>
-                <p class="text-gray-500 text-[11px] mt-0.5">Aumentar masa muscular y fuerza</p>
-              </div>
+              <ion-icon *ngIf="datos.objetivo === obj.value" [icon]="iconCheckmark" class="text-sky-400 text-xl shrink-0"></ion-icon>
             </button>
           </div>
         </div>
 
-        <div *ngIf="pasoActual === 6" class="animate-fade-in text-center">
-          <h1 class="text-3xl font-bold mb-2 tracking-tight">¿Tienes lesiones?</h1>
-          <p class="text-gray-400 text-sm mb-8">Para que tu coach tome precauciones</p>
+        <!-- PASO 6: NIVEL Y DISPONIBILIDAD SEMANAL (NUEVO DATO CLAVE PARA RUTINA) -->
+        <div *ngIf="pasoActual === 6" class="animate-fade-up">
+          <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Tu ritmo de entrenamiento</h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Define tu experiencia previa y frecuencia semanal</p>
+          </div>
 
-          <div class="flex gap-4 mb-6">
+          <div class="space-y-6">
+            <div>
+              <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5 block">
+                Nivel de experiencia
+              </label>
+              <div class="grid grid-cols-3 gap-2.5">
+                <button *ngFor="let exp of ['Principiante', 'Intermedio', 'Avanzado']"
+                        (click)="datos.experiencia = exp"
+                        class="py-3.5 px-2 rounded-2xl text-xs font-semibold border transition-all active:scale-95"
+                        [ngClass]="datos.experiencia === exp ? 'sky-pill border-transparent text-white' : 'bg-[#11151f] border-white/5 text-slate-400 hover:text-white'">
+                  {{ exp }}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5 block">
+                Días disponibles por semana
+              </label>
+              <div class="grid grid-cols-4 gap-2.5">
+                <button *ngFor="let d of [3, 4, 5, 6]"
+                        (click)="datos.diasPorSemana = d"
+                        class="py-4 rounded-2xl text-center border transition-all active:scale-95"
+                        [ngClass]="datos.diasPorSemana === d ? 'border-[#2482f5] bg-[#2482f5]/15 text-white ring-1 ring-[#2482f5]' : 'bg-[#11151f] border-white/5 text-slate-400 hover:text-white'">
+                  <span class="block text-lg font-bold">{{ d }}</span>
+                  <span class="text-[10px] opacity-80">días</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PASO 7: LESIONES O CONDICIONES -->
+        <div *ngIf="pasoActual === 7" class="animate-fade-up">
+          <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">¿Tienes alguna lesión?</h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Tu entrenador adaptará los ejercicios para cuidarte</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-5">
             <button (click)="datos.tieneLesion = false; datos.detalleLesion = ''"
-                    class="flex-1 bg-[#111111] py-5 rounded-2xl font-bold transition-all border-2 text-sm active:scale-95"
-                    [ngClass]="datos.tieneLesion === false ? 'border-white text-white shadow-lg shadow-white/10' : 'border-transparent text-gray-500'">
-              No, al 100%
+                    class="bg-[#11151f] py-5 px-4 rounded-3xl font-semibold transition-all border text-xs sm:text-sm active:scale-95"
+                    [ngClass]="datos.tieneLesion === false ? 'border-[#2482f5] ring-2 ring-[#2482f5]/30 text-white' : 'border-white/5 text-slate-400'">
+              Ninguna lesión
             </button>
             <button (click)="datos.tieneLesion = true"
-                    class="flex-1 bg-[#111111] py-5 rounded-2xl font-bold transition-all border-2 text-sm active:scale-95"
-                    [ngClass]="datos.tieneLesion === true ? 'border-white text-white shadow-lg shadow-white/10' : 'border-transparent text-gray-500'">
-              Sí, tengo una
+                    class="bg-[#11151f] py-5 px-4 rounded-3xl font-semibold transition-all border text-xs sm:text-sm active:scale-95"
+                    [ngClass]="datos.tieneLesion === true ? 'border-[#2482f5] ring-2 ring-[#2482f5]/30 text-white' : 'border-white/5 text-slate-400'">
+              Sí, reportar una
             </button>
           </div>
 
-          <div *ngIf="datos.tieneLesion" class="animate-fade-in text-left">
-             <label class="text-xs font-bold text-gray-500 uppercase ml-1">Detalles de la lesión</label>
-             <textarea [(ngModel)]="datos.detalleLesion" placeholder="Ej: Dolor en rodilla derecha, cirugía de hombro..." rows="3"
-                       class="w-full mt-2 bg-[#111111] border border-gray-800 rounded-2xl px-4 py-4 text-white text-sm focus:border-white outline-none transition-all resize-none"></textarea>
+          <div *ngIf="datos.tieneLesion" class="animate-fade-up">
+            <label class="text-xs font-semibold text-slate-400 mb-2 block">Describe la molestia o zona</label>
+            <textarea [(ngModel)]="datos.detalleLesion" 
+                      placeholder="Ej. Molestia en hombro derecho al hacer press vertical..." 
+                      rows="3"
+                      class="w-full bg-[#11151f] border border-white/10 focus:border-[#2482f5] rounded-2xl px-4 py-3.5 text-white text-sm outline-none transition-all resize-none"></textarea>
           </div>
         </div>
 
       </ng-container>
 
+      <!-- ============================================== -->
+      <!-- FLUJO COACH                                    -->
+      <!-- ============================================== -->
       <ng-container *ngIf="datos.rol === 'coach'">
-        <div *ngIf="pasoActual === 2" class="animate-fade-in text-center">
-          <h1 class="text-3xl font-bold mb-2 tracking-tight">Crea tu perfil Pro</h1>
-          <p class="text-gray-400 text-sm mb-10">Ayuda a tus alumnos a conocerte mejor</p>
+        <div *ngIf="pasoActual === 2" class="animate-fade-up">
+          <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Tu perfil profesional</h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Esta información será visible para tus atletas</p>
+          </div>
 
-          <div class="space-y-4 text-left">
+          <div class="space-y-4">
             <div>
-              <label class="text-xs font-bold text-gray-500 uppercase ml-1">Especialidad</label>
-              <input type="text" [(ngModel)]="datos.especialidad" placeholder="Ej: Hipertrofia, Powerlifting..."
-                     class="w-full mt-2 bg-[#111111] border border-gray-800 rounded-2xl px-4 py-4 text-white font-bold focus:border-white outline-none transition-all">
+              <label class="text-xs font-semibold text-slate-400 mb-1.5 block">Especialidad principal</label>
+              <input type="text" 
+                     [(ngModel)]="datos.especialidad" 
+                     placeholder="Ej. Hipertrofia, Fuerza y Acondicionamiento"
+                     class="w-full bg-[#11151f] border border-white/10 focus:border-[#2482f5] rounded-2xl px-4 py-3.5 text-white text-sm font-medium outline-none transition-all">
             </div>
             
             <div>
-              <label class="text-xs font-bold text-gray-500 uppercase ml-1">Tu Bio (Breve)</label>
-              <textarea [(ngModel)]="datos.bio" placeholder="Cuenta un poco sobre tu filosofía de entrenamiento..." rows="3"
-                     class="w-full mt-2 bg-[#111111] border border-gray-800 rounded-2xl px-4 py-4 text-white text-sm focus:border-white outline-none transition-all resize-none"></textarea>
+              <label class="text-xs font-semibold text-slate-400 mb-1.5 block">Presentación breve</label>
+              <textarea [(ngModel)]="datos.bio" 
+                        placeholder="Comparte tu enfoque de trabajo y experiencia..." 
+                        rows="3"
+                        class="w-full bg-[#11151f] border border-white/10 focus:border-[#2482f5] rounded-2xl px-4 py-3.5 text-white text-sm outline-none transition-all resize-none"></textarea>
             </div>
           </div>
         </div>
       </ng-container>
 
-      <!-- CARGA DE AVATARES TIPO APPLE -->
-      <div *ngIf="pasoActual === totalPasos && pasoActual > 1" class="animate-fade-in text-center pb-8">
-        <h1 class="text-3xl font-bold mb-2 tracking-tight text-white">Elige tu avatar</h1>
-        <p class="text-gray-400 text-sm mb-10">Tu identidad en la comunidad BLAZE</p>
+      <!-- ============================================== -->
+      <!-- ÚLTIMO PASO: SELECCIÓN DE AVATAR 3D            -->
+      <!-- ============================================== -->
+      <div *ngIf="pasoActual === totalPasos && pasoActual > 1" class="animate-fade-up text-center">
+        <div class="mb-8">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Elige tu avatar</h1>
+          <p class="text-slate-400 text-xs sm:text-sm mt-1.5">Tu identidad visual dentro de Blaze</p>
+        </div>
 
-        <div class="grid grid-cols-3 gap-5 px-2">
+        <div class="grid grid-cols-3 gap-4 sm:gap-5 max-w-sm mx-auto">
           <div *ngFor="let avatar of avataresDisponibles" 
                (click)="datos.avatar = avatar"
                class="relative cursor-pointer transition-transform active:scale-95">
             
             <div class="rounded-full p-1 transition-all duration-300 relative"
-                 [ngClass]="datos.avatar === avatar ? 'bg-white shadow-[0_0_20px_rgba(255,255,255,0.25)] scale-110' : 'bg-transparent scale-100 opacity-40 hover:opacity-80'">
+                 [ngClass]="datos.avatar === avatar ? 'sky-pill scale-105' : 'bg-white/5 opacity-55 hover:opacity-90'">
               
-              <div *ngIf="!imagenesCargadas[avatar]" class="absolute inset-1 rounded-full bg-gray-800 animate-pulse z-0"></div>
+              <div *ngIf="!imagenesCargadas[avatar]" class="absolute inset-1 rounded-full bg-slate-800 animate-pulse z-0"></div>
 
               <img [src]="avatar" 
                    (load)="imagenesCargadas[avatar] = true"
-                   class="w-full aspect-square rounded-full object-cover border border-gray-800 relative z-10 transition-opacity duration-700 ease-out"
+                   class="w-full aspect-square rounded-full object-cover bg-[#11151f] relative z-10 transition-opacity duration-500"
                    [ngClass]="imagenesCargadas[avatar] ? 'opacity-100' : 'opacity-0'">
             </div>
 
-            <div *ngIf="datos.avatar === avatar" class="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-md animate-fade-in z-20">
-              <ion-icon [icon]="iconCheckmark" class="text-black text-xl block"></ion-icon>
+            <div *ngIf="datos.avatar === avatar" 
+                 class="absolute -bottom-1 -right-1 h-7 w-7 sky-pill rounded-full flex items-center justify-center border-2 border-[#080a0f] shadow-md z-20">
+              <ion-icon [icon]="iconCheckmark" class="text-white text-sm font-bold"></ion-icon>
             </div>
           </div>
         </div>
       </div>
 
-    </div>
+    </main>
 
-    <div class="p-6 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a] to-transparent z-20">
-      <button (click)="pasoSiguiente()" [disabled]="!puedeAvanzar()"
-              class="w-full bg-white text-black font-bold py-4 rounded-full text-sm shadow-lg active:scale-[0.98] transition-all disabled:opacity-30 disabled:scale-100">
-        {{ pasoActual === totalPasos ? 'Finalizar Configuración' : 'Continuar' }}
+    <!-- ============================================== -->
+    <!-- BOTÓN INFERIOR DE NAVEGACIÓN                   -->
+    <!-- ============================================== -->
+    <footer *ngIf="!preparandoExperiencia" class="w-full max-w-xl mx-auto px-5 pb-safe pb-6 pt-3 relative z-20">
+      <button (click)="pasoSiguiente()" 
+              [disabled]="!puedeAvanzar()"
+              class="w-full sky-pill text-white font-semibold py-4 rounded-full text-sm shadow-md active:scale-[0.99] transition-all disabled:opacity-25 disabled:scale-100">
+        {{ pasoActual === totalPasos ? 'Completar configuración' : 'Continuar' }}
       </button>
+    </footer>
+
+    <!-- ============================================== -->
+    <!-- PANTALLA DE TRANSICIÓN ESTILO APPLE + CONFETI  -->
+    <!-- ============================================== -->
+    <div *ngIf="preparandoExperiencia" 
+         class="fixed inset-0 z-50 bg-[#080a0f] flex flex-col items-center justify-center px-6 text-center poppins-font animate-fade-in">
+      
+      <!-- Canvas de confeti -->
+      <canvas #confettiCanvas class="pointer-events-none fixed inset-0 w-full h-full z-20"></canvas>
+
+      <!-- Destello central -->
+      <div class="pointer-events-none absolute h-80 w-80 rounded-full bg-[#1d7dfa]/20 blur-[100px]"></div>
+
+      <div class="relative z-10 max-w-sm w-full flex flex-col items-center">
+        
+        <!-- Anillo de progreso animado -->
+        <div class="relative h-28 w-28 mb-8 flex items-center justify-center">
+          <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+            <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5" />
+            <circle cx="50" cy="50" r="44" fill="none" stroke="#2482f5" stroke-width="5"
+                    [attr.stroke-dasharray]="(progresoSetup * 2.7646) + ', 277'"
+                    stroke-linecap="round" class="transition-all duration-300" />
+          </svg>
+
+          <div class="absolute inset-2 rounded-full overflow-hidden bg-[#11151f] flex items-center justify-center">
+            <img *ngIf="datos.avatar" [src]="datos.avatar" class="h-full w-full object-cover">
+          </div>
+
+          <div *ngIf="setupCompletado" 
+               class="absolute -bottom-1 -right-1 h-9 w-9 bg-emerald-500 text-white rounded-full flex items-center justify-center border-4 border-[#080a0f] shadow-lg animate-bounce">
+            <ion-icon [icon]="iconCheckmark" class="text-lg font-bold"></ion-icon>
+          </div>
+        </div>
+
+        <!-- Textos dinámicos estilo Apple -->
+        <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-400 mb-2">
+          {{ setupCompletado ? 'Todo listo' : 'Configurando Blaze' }}
+        </span>
+
+        <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug min-h-[72px] flex items-center justify-center transition-all">
+          {{ mensajeTransicion }}
+        </h2>
+
+        <p class="text-xs sm:text-sm text-slate-400 mt-2">
+          {{ setupCompletado ? 'Bienvenido a tu nuevo comienzo.' : 'Sincronizando preferencias con tu cuenta...' }}
+        </p>
+
+      </div>
     </div>
 
   </div>
@@ -249,38 +417,10 @@
   <ion-alert
     [isOpen]="mostrarAlertaEdad"
     mode="ios"
-    header="Acceso Restringido"
-    message="Debes tener al menos 18 años para usar BLAZE."
+    header="Edad mínima requerida"
+    message="Debes tener al menos 18 años para registrarte en Blaze."
     [buttons]="['Entendido']"
     (didDismiss)="mostrarAlertaEdad = false"
     class="apple-dark-alert"
   ></ion-alert>
-
 </ion-content>
-
-<style>
-  .custom-dark-calendar {
-    --background: transparent;
-    --title-color: #ffffff;
-    --text-color: #ffffff;
-    --wheel-highlight-background: rgba(255, 255, 255, 0.1);
-    --wheel-fade-background-rgb: 17, 17, 17;
-    color: white;
-  }
-
-  .apple-dark-alert {
-    --background: #1c1c1e;
-    --backdrop-opacity: 0.6;
-  }
-  .apple-dark-alert .alert-title {
-    color: #ffffff !important;
-    font-weight: 700;
-  }
-  .apple-dark-alert .alert-message {
-    color: #ebebf599 !important; 
-  }
-  .apple-dark-alert .alert-button {
-    color: #0a84ff !important;
-    font-weight: 600;
-  }
-</style>

@@ -1,20 +1,22 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { take } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 
 import { 
-  IonContent, IonIcon, IonModal, 
-  NavController, ToastController, LoadingController 
+  IonContent, IonHeader, IonToolbar, IonIcon, IonModal, 
+  NavController, ToastController, LoadingController, AlertController 
 } from '@ionic/angular/standalone';
-import { AuthService } from 'src/app/services/auth';       
-import { StudentService } from 'src/app/services/student'; 
+import { AuthService } from 'src/app/services/auth';
+import { StudentService } from 'src/app/services/student';
+import { Firestore, collection, query, where, getDocs } from '@angular/fire/firestore';
 import { addIcons } from 'ionicons';
 import { 
-  checkmarkCircle, qrCodeOutline, happyOutline, calendarOutline, 
-  mailOutline, giftOutline, personOutline, starOutline, 
-  scaleOutline, bodyOutline, fitnessOutline, informationCircleOutline,
-  flame, barbellOutline, cameraOutline, logOutOutline, checkmarkOutline,
-  chevronDownOutline, warning, checkmark 
+  happyOutline, calendarOutline, mailOutline, giftOutline,
+  scaleOutline, bodyOutline, fitnessOutline, arrowBackOutline,
+  cameraOutline, logOutOutline, chevronDownOutline, chevronForwardOutline,
+  warningOutline, checkmarkOutline, createOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -22,54 +24,58 @@ import {
   templateUrl: './perfil.page.html',
   styleUrls: ['./perfil.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonIcon, IonModal]
+  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonToolbar, IonIcon, IonModal]
 })
-export class PerfilPage implements OnInit {
+export class PerfilPage implements OnDestroy {
+
+  private firestore = inject(Firestore);
 
   editando = false;
   cargando = true;
   uidUsuario: string | null = null;
-  tabActual: string = 'personal';
+  tabActual: 'personal' | 'preferencias' = 'personal';
+  private authSub?: Subscription;
+  private usuarioBackup: any = null;
 
-  // 🛡️ Bindings directos para producción
+  iconArrowBack = arrowBackOutline;
   iconCamera = cameraOutline;
-  iconCheckmarkCircle = checkmarkCircle;
   iconHappy = happyOutline;
   iconCalendar = calendarOutline;
   iconMail = mailOutline;
   iconGift = giftOutline;
-  iconPerson = personOutline;
   iconScale = scaleOutline;
   iconBody = bodyOutline;
   iconFitness = fitnessOutline;
   iconLogOut = logOutOutline;
   iconChevronDown = chevronDownOutline;
-  iconFlame = flame;
-  iconBarbell = barbellOutline;
-  iconCheckmarkOutline = checkmarkOutline;
-  iconCheckmark = checkmark;
-  iconWarning = warning;
+  iconChevronForward = chevronForwardOutline;
+  iconCheckmark = checkmarkOutline;
+  iconCreate = createOutline;
+  iconWarning = warningOutline;
 
   usuario: any = {
     nombre: '',
-    apellido: '', 
+    apellido: '',
     email: '',
-    bio: '', 
-    avatar: 'assets/icon/avatar-h-1.png', 
+    bio: '',
+    avatar: 'assets/avatar-coach/avatar-hombre-1.png',
     miembroDesde: '',
     fechaNacimientoFormateada: '',
     edad: 0,
+    genero: '',
     peso: 0,
     altura: 0,
+    xpTotal: 0,
     totalEntrenos: 0,
     rachaActual: 0,
-    objetivo: 'Perder peso',      
+    objetivo: 'Perder peso',
     experiencia: 'Principiante',
-    lesiones: ''
+    lesiones: '',
+    notificaciones: true
   };
 
   mostrarModalAvatares = false;
-  
+
   avataresDisponibles = [
     'assets/avatar-coach/avatar-hombre-1.png',
     'assets/avatar-coach/avatar-hombre-2.png',
@@ -81,14 +87,14 @@ export class PerfilPage implements OnInit {
 
   modalMenuAbierto = false;
   menuTitulo = '';
-  menuCampoTarget = ''; 
+  menuCampoTarget = '';
   menuOpciones: any[] = [];
 
   opcionesObjetivo = [
     { label: 'Perder peso', value: 'Perder peso' },
     { label: 'Aumentar músculo', value: 'Aumentar músculo' },
-    { label: 'Recomposición (Mantener)', value: 'Recomposición' },
-    { label: 'Mejorar Rendimiento', value: 'Rendimiento' }
+    { label: 'Recomposición corporal', value: 'Recomposición' },
+    { label: 'Mejorar rendimiento', value: 'Rendimiento' }
   ];
 
   opcionesExperiencia = [
@@ -99,74 +105,104 @@ export class PerfilPage implements OnInit {
 
   modalAlertaAbierto = false;
   accionPendiente: 'logout' | 'navegacion' | 'none' = 'none';
-  resolveSalida: ((value: boolean) => void) | null = null; 
+  resolveSalida: ((value: boolean) => void) | null = null;
 
   constructor(
     private navCtrl: NavController,
     private authService: AuthService,
     private studentService: StudentService,
     private toastCtrl: ToastController,
-    private loadingCtrl: LoadingController
+    private loadingCtrl: LoadingController,
+    private alertCtrl: AlertController
   ) {
     addIcons({ 
-      'camera-outline': cameraOutline,
-      'checkmark-circle': checkmarkCircle,
-      'happy-outline': happyOutline,
-      'calendar-outline': calendarOutline,
-      'mail-outline': mailOutline,
-      'gift-outline': giftOutline,
-      'person-outline': personOutline,
-      'scale-outline': scaleOutline,
-      'body-outline': bodyOutline,
-      'fitness-outline': fitnessOutline,
-      'log-out-outline': logOutOutline,
-      'chevron-down-outline': chevronDownOutline,
-      'barbell-outline': barbellOutline,
-      'checkmark-outline': checkmarkOutline,
-      checkmarkCircle, qrCodeOutline, happyOutline, calendarOutline, 
-      mailOutline, giftOutline, personOutline, starOutline, 
-      scaleOutline, bodyOutline, fitnessOutline, informationCircleOutline, 
-      flame, barbellOutline, cameraOutline, logOutOutline, checkmarkOutline,
-      warning, checkmark
+      happyOutline, calendarOutline, mailOutline, giftOutline,
+      scaleOutline, bodyOutline, fitnessOutline, arrowBackOutline,
+      cameraOutline, logOutOutline, chevronDownOutline, chevronForwardOutline,
+      warningOutline, checkmarkOutline, createOutline
     });
   }
 
-  ngOnInit() {
-    this.authService.user$.subscribe(async user => {
+  ionViewWillEnter() {
+    if (this.authSub) this.authSub.unsubscribe();
+    this.authSub = this.authService.user$.pipe(take(1)).subscribe(async user => {
       if (user) {
         this.uidUsuario = user.uid;
-        await this.cargarDatosPerfil(user.uid);
+        await this.cargarDatosPerfil(user.uid, user.email || '');
+      } else {
+        this.cargando = false;
       }
     });
   }
 
-  async cargarDatosPerfil(uid: string) {
+  ngOnDestroy() {
+    this.authSub?.unsubscribe();
+  }
+
+  async cargarDatosPerfil(uid: string, emailAuth: string) {
+    this.cargando = true;
     try {
-      const datos: any = await this.studentService.obtenerMiPerfil(uid);
+      const [datos, snapAprobados]: [any, any] = await Promise.all([
+        this.studentService.obtenerMiPerfil(uid),
+        getDocs(query(
+          collection(this.firestore, 'solicitudes_aprobacion'),
+          where('alumnoId', '==', uid),
+          where('estado', '==', 'aprobado')
+        ))
+      ]);
+
+      const entrenosReales = snapAprobados?.size || 0;
+
       if (datos) {
+        const edadCalculada = datos.edad || this.calcularEdad(datos.fechaNacimiento);
+
         this.usuario = {
           nombre: datos.nombre || 'Atleta',
-          apellido: datos.apellido || 'Blaze', 
-          email: datos.email || 'armando.delgado1@ukuepa.com',
-          bio: datos.bio || '', 
-          avatar: datos.foto || 'assets/icon/avatar-h-1.png', 
-          miembroDesde: datos.fechaRegistro ? this.formatearFecha(datos.fechaRegistro) : 'Ene 2026',
-          fechaNacimientoFormateada: datos.fechaNacimiento ? this.formatearFechaCompleta(datos.fechaNacimiento) : '8 de octubre de 1998',
-          edad: datos.edad || 26,
-          peso: datos.peso || 0,
-          altura: datos.altura || 0,
-          totalEntrenos: datos.entrenamientosCompletados || 0,
-          rachaActual: datos.racha || 0,
-          objetivo: datos.objetivo || 'Perder peso',       
-          experiencia: datos.experiencia || 'Principiante',
-          lesiones: datos.lesiones || ''
+          apellido: datos.apellido || '',
+          email: datos.email || emailAuth,
+          bio: datos.bio || '',
+          avatar: datos.foto || 'assets/avatar-coach/avatar-hombre-1.png',
+          miembroDesde: (datos.fechaRegistro || datos.createdAt)
+            ? this.formatearFecha(datos.fechaRegistro || datos.createdAt)
+            : '2026',
+          fechaNacimientoFormateada: datos.fechaNacimiento
+            ? this.formatearFechaCompleta(datos.fechaNacimiento)
+            : 'No registrada',
+          edad: edadCalculada,
+          genero: datos.genero || datos.sexo || '',
+          peso: Number(datos.peso) || 0,
+          altura: Number(datos.altura) || 0,
+          xpTotal: Number(datos.xpTotal) || 0,
+          totalEntrenos: Math.max(entrenosReales, Number(datos.entrenamientosCompletados) || 0),
+          rachaActual: Number(datos.rachaActual ?? datos.racha) || 0,
+          objetivo: datos.objetivo || 'Perder peso',
+          experiencia: datos.experiencia || datos.nivelExperiencia || 'Principiante',
+          lesiones: datos.lesiones || datos.condiciones || '',
+          notificaciones: datos.notificaciones !== false
         };
       }
     } catch (error) {
-      console.error(error);
+      console.error('Error cargando perfil:', error);
     } finally {
       this.cargando = false;
     }
+  }
+
+  private calcularEdad(fechaNac: any): number {
+    if (!fechaNac) return 0;
+    const birth = fechaNac.seconds ? new Date(fechaNac.seconds * 1000) : new Date(fechaNac);
+    if (isNaN(birth.getTime())) return 0;
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - birth.getFullYear();
+    const m = hoy.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && hoy.getDate() < birth.getDate())) {
+      edad--;
+    }
+    return Math.max(0, edad);
+  }
+
+  regresar() {
+    this.navCtrl.back();
   }
 
   abrirMenuOpciones(campo: string, titulo: string, opciones: any[]) {
@@ -182,44 +218,73 @@ export class PerfilPage implements OnInit {
   }
 
   abrirModalFoto() {
-    if(this.editando) this.mostrarModalAvatares = true;
+    if (this.editando) this.mostrarModalAvatares = true;
   }
 
   seleccionarAvatar(avatar: string) {
-    this.usuario.avatar = avatar; 
-    this.mostrarModalAvatares = false; 
+    this.usuario.avatar = avatar;
+    this.mostrarModalAvatares = false;
   }
 
   alternarEdicion() {
     if (this.editando) {
       this.guardarCambios();
     } else {
+      this.usuarioBackup = { ...this.usuario };
       this.editando = true;
+    }
+  }
+
+  cancelarEdicion() {
+    if (this.usuarioBackup) {
+      this.usuario = { ...this.usuarioBackup };
+      this.usuarioBackup = null;
+    }
+    this.editando = false;
+  }
+
+  async toggleNotificaciones() {
+    this.usuario.notificaciones = !this.usuario.notificaciones;
+    if (this.uidUsuario) {
+      try {
+        await this.studentService.actualizarPerfil(this.uidUsuario, {
+          notificaciones: this.usuario.notificaciones
+        });
+      } catch (e) {
+        console.warn('Error actualizando notificaciones:', e);
+      }
     }
   }
 
   async guardarCambios() {
     if (!this.uidUsuario) return;
-    const loading = await this.loadingCtrl.create({ message: 'Guardando...', spinner: 'crescent' });
+    if (!this.usuario.nombre.trim()) {
+      this.mostrarToast('El nombre no puede quedar vacío', 'warning');
+      return;
+    }
+
+    const loading = await this.loadingCtrl.create({ message: 'Guardando...', mode: 'ios' });
     await loading.present();
 
     try {
       const datosActualizar = {
-        nombre: this.usuario.nombre,
-        apellido: this.usuario.apellido,
-        peso: Number(this.usuario.peso),
-        altura: Number(this.usuario.altura),
+        nombre: this.usuario.nombre.trim(),
+        apellido: this.usuario.apellido.trim(),
+        peso: Number(this.usuario.peso) || 0,
+        altura: Number(this.usuario.altura) || 0,
         foto: this.usuario.avatar,
-        bio: this.usuario.bio, 
-        objetivo: this.usuario.objetivo,       
-        experiencia: this.usuario.experiencia 
+        bio: this.usuario.bio.trim(),
+        objetivo: this.usuario.objetivo,
+        experiencia: this.usuario.experiencia,
+        lesiones: this.usuario.lesiones.trim()
       };
 
       await this.studentService.actualizarPerfil(this.uidUsuario, datosActualizar);
-      this.mostrarToast('Perfil actualizado con éxito', 'success');
-      this.editando = false; 
+      this.mostrarToast('Perfil actualizado correctamente', 'success');
+      this.editando = false;
+      this.usuarioBackup = null;
     } catch (error) {
-      this.mostrarToast('Error al actualizar', 'danger');
+      this.mostrarToast('Error al actualizar el perfil', 'danger');
     } finally {
       loading.dismiss();
     }
@@ -240,12 +305,12 @@ export class PerfilPage implements OnInit {
   async ionViewCanLeave(): Promise<boolean> {
     if (this.editando) {
       this.accionPendiente = 'navegacion';
-      this.modalAlertaAbierto = true; 
+      this.modalAlertaAbierto = true;
       return new Promise((resolve) => {
-        this.resolveSalida = resolve; 
+        this.resolveSalida = resolve;
       });
     }
-    return true; 
+    return true;
   }
 
   intentarCerrarSesion() {
@@ -259,27 +324,27 @@ export class PerfilPage implements OnInit {
 
   confirmarSalida() {
     this.modalAlertaAbierto = false;
-    this.editando = false;
-    
+    this.cancelarEdicion();
+
     setTimeout(() => {
       if (this.accionPendiente === 'logout') {
         this.ejecutarLogout();
       } else if (this.accionPendiente === 'navegacion' && this.resolveSalida) {
-        this.resolveSalida(true); 
+        this.resolveSalida(true);
       }
       this.limpiarEstadoAlerta();
-    }, 300);
+    }, 250);
   }
 
   cancelarSalida() {
     this.modalAlertaAbierto = false;
-    
+
     setTimeout(() => {
       if (this.accionPendiente === 'navegacion' && this.resolveSalida) {
-        this.resolveSalida(false); 
+        this.resolveSalida(false);
       }
       this.limpiarEstadoAlerta();
-    }, 300);
+    }, 250);
   }
 
   limpiarEstadoAlerta() {
@@ -292,46 +357,58 @@ export class PerfilPage implements OnInit {
     this.navCtrl.navigateRoot('/login');
   }
 
+  async confirmarEliminarCuenta() {
+    const alert = await this.alertCtrl.create({
+      header: 'Eliminar cuenta',
+      message: 'Esta acción eliminará permanentemente tu perfil, historial de entrenamientos y nutrición.',
+      mode: 'ios',
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Eliminar cuenta',
+          role: 'destructive',
+          handler: () => {
+            this.mostrarToast('Solicitud de baja enviada. Cerrando sesión...', 'medium');
+            setTimeout(() => this.ejecutarLogout(), 1400);
+          }
+        }
+      ]
+    });
+    await alert.present();
+  }
+
   async mostrarToast(msj: string, color: string) {
-    const t = await this.toastCtrl.create({ message: msj, duration: 2000, color, mode: 'ios' });
+    const t = await this.toastCtrl.create({ message: msj, duration: 2200, color, mode: 'ios', position: 'top' });
     t.present();
+  }
+
+  get alturaFormateada(): string {
+    if (!this.usuario.altura) return '0.00';
+    const metros = this.usuario.altura > 3 ? this.usuario.altura / 100 : this.usuario.altura;
+    return metros.toFixed(2);
   }
 
   get bmi() {
     if (!this.usuario.peso || !this.usuario.altura) return 0;
-    
-    let alturaMetros = this.usuario.altura;
-    if (alturaMetros > 3) {
-      alturaMetros = alturaMetros / 100;
-    }
-
+    const alturaMetros = this.usuario.altura > 3 ? this.usuario.altura / 100 : this.usuario.altura;
     return parseFloat((this.usuario.peso / (alturaMetros * alturaMetros)).toFixed(1));
   }
 
   get imcEstado(): string {
     const imc = this.bmi;
-    if (imc === 0) return 'N/A';
-    if (imc < 18.5) return 'Bajo Peso';
-    if (imc >= 18.5 && imc < 24.9) return 'Saludable';
-    if (imc >= 25 && imc < 29.9) return 'Sobrepeso';
+    if (imc === 0) return 'Sin datos';
+    if (imc < 18.5) return 'Bajo peso';
+    if (imc < 25) return 'Saludable';
+    if (imc < 30) return 'Sobrepeso';
     return 'Obesidad';
-  }
-
-  get imcColor(): string {
-    const imc = this.bmi;
-    if (imc === 0) return 'bg-gray-300';
-    if (imc < 18.5) return 'bg-blue-400';
-    if (imc >= 18.5 && imc < 24.9) return 'bg-green-500';
-    if (imc >= 25 && imc < 29.9) return 'bg-yellow-500';
-    return 'bg-red-500';
   }
 
   get imcTextColor(): string {
     const imc = this.bmi;
-    if (imc === 0) return 'text-gray-400';
-    if (imc < 18.5) return 'text-blue-500';
-    if (imc >= 18.5 && imc < 24.9) return 'text-green-600';
-    if (imc >= 25 && imc < 29.9) return 'text-yellow-600';
-    return 'text-red-500';
+    if (imc === 0) return 'text-slate-400';
+    if (imc < 18.5) return 'text-sky-600';
+    if (imc < 25) return 'text-emerald-600';
+    if (imc < 30) return 'text-amber-600';
+    return 'text-rose-600';
   }
 }

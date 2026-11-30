@@ -1,34 +1,36 @@
-<ion-tabs>
-  <ion-tab-bar slot="bottom" mode="ios" class="apple-tab-bar">
+<ion-tabs (ionTabsDidChange)="onTabChange($event)">
+  <ion-tab-bar slot="bottom" mode="ios" class="blaze-tab-bar poppins-font">
 
     <ion-tab-button tab="dashboard">
-      <ion-icon name="home"></ion-icon>
+      <ion-icon [name]="tabActual === 'dashboard' ? 'home' : 'home-outline'"></ion-icon>
       <ion-label>Inicio</ion-label>
     </ion-tab-button>
 
     <ion-tab-button tab="nutricion">
-      <ion-icon name="restaurant"></ion-icon>
+      <ion-icon [name]="tabActual === 'nutricion' ? 'restaurant' : 'restaurant-outline'"></ion-icon>
       <ion-label>Nutrición</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="mi-rutina">
-      <ion-icon name="barbell"></ion-icon>
+    <!-- Tab Central Protagonista: Rutina -->
+    <ion-tab-button tab="mi-rutina" class="center-workout-tab">
+      <div class="center-pill" [class.active]="tabActual === 'mi-rutina'">
+        <ion-icon [name]="tabActual === 'mi-rutina' ? 'barbell' : 'barbell-outline'"></ion-icon>
+      </div>
       <ion-label>Rutina</ion-label>
     </ion-tab-button>
 
     <ion-tab-button tab="progreso">
-      <ion-icon name="stats-chart"></ion-icon>
+      <ion-icon [name]="tabActual === 'progreso' ? 'stats-chart' : 'stats-chart-outline'"></ion-icon>
       <ion-label>Progreso</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="chat" routerLink="/entreno/chat">
-      <ion-icon name="chatbubbles"></ion-icon>
+    <ion-tab-button tab="chat">
+      <ion-icon [name]="tabActual === 'chat' ? 'chatbubbles' : 'chatbubbles-outline'"></ion-icon>
       <ion-label>Chat</ion-label>
       
-      <ion-badge color="danger" *ngIf="mensajesSinLeer > 0">
-        {{ mensajesSinLeer }}
+      <ion-badge *ngIf="mensajesSinLeer > 0" class="chat-badge">
+        {{ mensajesSinLeer > 99 ? '99+' : mensajesSinLeer }}
       </ion-badge>
-      
     </ion-tab-button>
 
   </ion-tab-bar>

@@ -3,10 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { take } from 'rxjs/operators';
 
 import { 
   IonHeader, IonToolbar, IonContent, IonIcon, IonFooter, 
-  IonModal, NavController, ToastController, LoadingController 
+  IonModal, NavController, ToastController 
 } from '@ionic/angular/standalone'; 
 
 import { AuthService } from 'src/app/services/auth';
@@ -15,9 +16,9 @@ import { addIcons } from 'ionicons';
 
 import { 
   timeOutline, barbellOutline, checkmarkOutline, arrowBackOutline, flameOutline, 
-  playCircleOutline, reloadOutline, playOutline, closeOutline, bulbOutline, 
-  flashOutline, repeatOutline, checkmarkDoneOutline, addOutline, listOutline, 
-  informationCircleOutline, trophyOutline, checkmarkCircle, close, lockClosedOutline
+  playCircleOutline, reloadOutline, closeOutline, bulbOutline, 
+  flashOutline, repeatOutline, informationCircleOutline, trophyOutline, 
+  checkmarkCircle, lockClosedOutline
 } from 'ionicons/icons';
 
 import { Firestore, doc, updateDoc, increment } from '@angular/fire/firestore';
@@ -34,14 +35,11 @@ import { Firestore, doc, updateDoc, increment } from '@angular/fire/firestore';
 })
 export class MiRutinaPage implements OnDestroy {
 
-  public window = window;
-
   private firestore = inject(Firestore);
   uidAlumno: string = ''; 
-
   tieneRutina: boolean = false;
 
-  // 🛡️ Bindings directos para los íconos
+  iconArrowBack = arrowBackOutline;
   iconInfo = informationCircleOutline;
   iconTime = timeOutline;
   iconFlame = flameOutline;
@@ -70,92 +68,129 @@ export class MiRutinaPage implements OnDestroy {
   sesionHoy: any = null;
   cargando = true;
 
+  // Reglas antitrampa y control de envío único
+  private ultimoRegistroSetMs = 0;
+  finalizandoSesion = false;
+  readonly PORCENTAJE_MINIMO_FINALIZAR = 0.80; // 80% de series completadas (usa 1.0 para exigir 100%)
+  readonly SEGUNDOS_MINIMOS_SESION = 120;      // Mínimo 2 minutos reales entrenando
+
   private subUser: Subscription | null = null;
   private subQueryParams: Subscription | null = null;
 
   constructor(
     private navCtrl: NavController,
     private toastCtrl: ToastController,
-    private loadingCtrl: LoadingController,
     private authService: AuthService,
     private studentService: StudentService,
     private route: ActivatedRoute
   ) {
     addIcons({ 
       timeOutline, barbellOutline, checkmarkOutline, arrowBackOutline, flameOutline, 
-      playCircleOutline, reloadOutline, playOutline, closeOutline, bulbOutline, 
-      flashOutline, repeatOutline, checkmarkDoneOutline, addOutline, listOutline, 
-      informationCircleOutline, trophyOutline, checkmarkCircle, close, lockClosedOutline,
-      'trophy-outline': trophyOutline,
-      'lock-closed-outline': lockClosedOutline,
-      'barbell-outline': barbellOutline,
-      'flash-outline': flashOutline
+      playCircleOutline, reloadOutline, closeOutline, bulbOutline, 
+      flashOutline, repeatOutline, informationCircleOutline, trophyOutline, 
+      checkmarkCircle, lockClosedOutline
     });
   }
 
-  async ionViewWillEnter() {
+  get puedeFinalizarSesion(): boolean {
+    if (!this.sesionHoy || this.finalizandoSesion) return false;
+    const cumpleSeries = (this.sesionHoy.progreso || 0) >= this.PORCENTAJE_MINIMO_FINALIZAR;
+    const cumpleTiempo = this.tiempoSesionSegundos >= this.SEGUNDOS_MINIMOS_SESION;
+    return cumpleSeries && cumpleTiempo;
+  }
+
+  get mensajeBloqueoFinalizar(): string {
+    if (!this.sesionHoy) return '';
+    const pct = Math.round((this.sesionHoy.progreso || 0) * 100);
+    const minPct = Math.round(this.PORCENTAJE_MINIMO_FINALIZAR * 100);
+
+    if (pct < minPct) {
+      return `Completa al menos el ${minPct}% de tus series (llevas ${pct}%)`;
+    }
+    if (this.tiempoSesionSegundos < this.SEGUNDOS_MINIMOS_SESION) {
+      const faltan = this.SEGUNDOS_MINIMOS_SESION - this.tiempoSesionSegundos;
+      return `Tiempo mínimo de sesión: espera ${faltan}s más`;
+    }
+    return 'Listo para finalizar';
+  }
+
+  ionViewWillEnter() {
     this.cargando = true;
+    this.finalizandoSesion = false;
     this.limpiarSuscripciones();
 
-    this.subUser = this.authService.user$.subscribe(async user => {
+    this.subUser = this.authService.user$.pipe(take(1)).subscribe(async user => {
       if (user) {
         this.uidAlumno = user.uid; 
 
-        const perfil = await this.studentService.obtenerMiPerfil(user.uid);
-        if (perfil) {
-          const rutinaRaw: any = await this.studentService.obtenerRutinaActual(user.uid, perfil['equipoId']);
-          
-          if (rutinaRaw && rutinaRaw.sesiones && rutinaRaw.sesiones.length > 0) {
+        try {
+          const perfil = await this.studentService.obtenerMiPerfil(user.uid);
+          if (perfil?.['equipoId']) {
+            const rutinaRaw: any = await this.studentService.obtenerRutinaActual(user.uid, perfil['equipoId']);
             
-            this.tieneRutina = true;
-            this.cicloCompleto = rutinaRaw;
-            
-            this.subQueryParams = this.route.queryParams.subscribe(params => {
-              // 🚀 FIX: Si la sesión ya fue cargada previamente en memoria, no la reiniciamos para no perder el peso
-              if (this.sesionHoy && this.sesionHoy.ejercicios && this.sesionHoy.ejercicios.length > 0) {
+            if (rutinaRaw && Array.isArray(rutinaRaw.sesiones) && rutinaRaw.sesiones.length > 0) {
+              this.tieneRutina = true;
+              this.cicloCompleto = rutinaRaw;
+              
+              this.subQueryParams = this.route.queryParams.subscribe(params => {
+                // Conserva la sesión en memoria si el usuario minimizó o volvió sin reiniciar
+                if (this.sesionHoy?.ejercicios?.length > 0) {
+                  this.cargando = false;
+                  return;
+                }
+
+                let indiceSesionAEntrenar = 0;
+                if (params['dia'] !== undefined) {
+                  indiceSesionAEntrenar = parseInt(params['dia'], 10);
+                } else {
+                  let diaSemana = new Date().getDay(); 
+                  diaSemana = diaSemana === 0 ? 6 : diaSemana - 1; 
+                  indiceSesionAEntrenar = diaSemana >= rutinaRaw.sesiones.length ? 0 : diaSemana; 
+                }
+                
+                const datosSesion = rutinaRaw.sesiones[indiceSesionAEntrenar];
+                if (!datosSesion) {
+                  this.cargando = false;
+                  return;
+                }
+                
+                let diaReal = new Date().getDay();
+                diaReal = diaReal === 0 ? 6 : diaReal - 1;
+                const esDiaCorrecto = indiceSesionAEntrenar === diaReal;
+
+                const duracionEstimada = datosSesion.ejercicios ? datosSesion.ejercicios.length * 5 : 30;
+
+                this.sesionHoy = {
+                  ...datosSesion,
+                  progreso: 0,
+                  esDiaCorrecto,
+                  xp: 500, 
+                  duracion: duracionEstimada, 
+                  ejercicios: (datosSesion.ejercicios || []).map((e: any) => ({
+                    ...e,
+                    seriesHechas: 0,
+                    peso: e.peso || null,
+                    completado: false,
+                    nota: e.nota || '' 
+                  }))
+                };
+
+                this.iniciarCronometroSesion();
                 this.cargando = false;
-                return;
-              }
-
-              let indiceSesionAEntrenar = 0;
-              if (params['dia'] !== undefined) {
-                indiceSesionAEntrenar = parseInt(params['dia'], 10);
-              } else {
-                let diaSemana = new Date().getDay(); 
-                diaSemana = diaSemana === 0 ? 6 : diaSemana - 1; 
-                indiceSesionAEntrenar = diaSemana >= rutinaRaw.sesiones.length ? 0 : diaSemana; 
-              }
-              
-              const datosSesion = rutinaRaw.sesiones[indiceSesionAEntrenar];
-              if (!datosSesion) return;
-              
-              let diaReal = new Date().getDay();
-              diaReal = diaReal === 0 ? 6 : diaReal - 1;
-              const esDiaCorrecto = indiceSesionAEntrenar === diaReal;
-
-              const duracionEstimada = datosSesion.ejercicios ? datosSesion.ejercicios.length * 5 : 30;
-
-              this.sesionHoy = {
-                ...datosSesion,
-                progreso: 0,
-                esDiaCorrecto: esDiaCorrecto,
-                xp: 500, 
-                duracion: duracionEstimada, 
-                ejercicios: (datosSesion.ejercicios || []).map((e: any) => ({
-                  ...e,
-                  seriesHechas: 0,
-                  peso: e.peso || null,
-                  completado: false,
-                  nota: e.nota || '' 
-                }))
-              };
-
-              this.iniciarCronometroSesion();
-            });
+              });
+            } else {
+              this.tieneRutina = false;
+              this.cargando = false;
+            }
           } else {
             this.tieneRutina = false;
+            this.cargando = false;
           }
+        } catch (error) {
+          console.error('Error cargando sesión:', error);
+          this.cargando = false;
         }
+      } else {
         this.cargando = false;
       }
     });
@@ -182,25 +217,30 @@ export class MiRutinaPage implements OnDestroy {
     return item.nombre || index;
   }
 
-  // ⚡ INYECCIÓN DE PESO EN TIEMPO REAL
   actualizarPeso(index: number, val: any) {
-    if (this.sesionHoy && this.sesionHoy.ejercicios && this.sesionHoy.ejercicios[index]) {
+    if (this.sesionHoy?.ejercicios?.[index]) {
       const parsed = parseFloat(val);
-      this.sesionHoy.ejercicios[index].peso = isNaN(parsed) ? 0 : parsed;
-      console.log(`⚖️ Peso asignado al ejercicio ${index + 1}:`, this.sesionHoy.ejercicios[index].peso);
+      this.sesionHoy.ejercicios[index].peso = isNaN(parsed) || parsed < 0 ? 0 : parsed;
     }
+  }
+
+  ajustarPesoRapido(index: number, delta: number) {
+    const ej = this.sesionHoy?.ejercicios?.[index];
+    if (!ej || ej.completado) return;
+    const actual = Number(ej.peso) || 0;
+    ej.peso = Math.max(0, Number((actual + delta).toFixed(1)));
   }
 
   getNotaClass(nota: string) {
     const n = nota.toLowerCase();
     if (n.includes('fallo') || n.includes('pesada') || n.includes('top set')) 
-      return 'bg-red-50 border-red-100 text-red-600';
+      return 'bg-rose-50 border-rose-200/70 text-rose-600';
     if (n.includes('dropset') || n.includes('cluster') || n.includes('rest')) 
-      return 'bg-purple-50 border-purple-100 text-purple-600';
+      return 'bg-violet-50 border-violet-200/70 text-violet-600';
     if (n.includes('lenta') || n.includes('negativa') || n.includes('tempo')) 
-      return 'bg-blue-50 border-blue-100 text-blue-600';
+      return 'bg-blue-50 border-blue-200/70 text-[#1d7dfa]';
       
-    return 'bg-orange-50 border-orange-100 text-orange-600';
+    return 'bg-amber-50 border-amber-200/70 text-amber-700';
   }
 
   iniciarCronometroSesion() {
@@ -219,14 +259,33 @@ export class MiRutinaPage implements OnDestroy {
   }
 
   async registrarSet(index: number) {
-    if (!this.sesionHoy) return;
+    if (!this.sesionHoy || this.finalizandoSesion) return;
     const ejercicio = this.sesionHoy.ejercicios[index];
-    if (ejercicio.completado) return;
+    if (!ejercicio || ejercicio.completado) return;
+
+    // Antitrampa 1: Cooldown de 3 segundos entre series para evitar clics en ráfaga
+    const ahora = Date.now();
+    if (ahora - this.ultimoRegistroSetMs < 3000) {
+      const toastRapido = await this.toastCtrl.create({
+        message: 'Espera unos segundos antes de registrar la siguiente serie',
+        duration: 1400,
+        color: 'warning',
+        mode: 'ios',
+        position: 'top'
+      });
+      toastRapido.present();
+      return;
+    }
+    this.ultimoRegistroSetMs = ahora;
     
     ejercicio.seriesHechas++;
     
     const toast = await this.toastCtrl.create({
-      message: 'Set registrado 🔥', duration: 1000, color: 'dark', position: 'bottom', cssClass: 'text-center text-xs font-bold'
+      message: `Serie ${ejercicio.seriesHechas} de ${ejercicio.series} registrada`,
+      duration: 1100,
+      color: 'dark',
+      mode: 'ios',
+      position: 'top'
     });
     toast.present();
 
@@ -234,14 +293,15 @@ export class MiRutinaPage implements OnDestroy {
       ejercicio.completado = true;
       this.saltarDescanso();
     } else {
-      this.iniciarDescanso();
+      this.iniciarDescanso(ejercicio.descanso || 60);
     }
     this.calcularProgreso();
   }
 
   undoSet(index: number) {
-    const ejercicio = this.sesionHoy.ejercicios[index];
-    if (ejercicio.seriesHechas > 0) {
+    if (this.finalizandoSesion) return;
+    const ejercicio = this.sesionHoy?.ejercicios?.[index];
+    if (ejercicio && ejercicio.seriesHechas > 0) {
       ejercicio.seriesHechas--;
       ejercicio.completado = false;
       this.calcularProgreso();
@@ -258,10 +318,10 @@ export class MiRutinaPage implements OnDestroy {
     this.sesionHoy.progreso = total > 0 ? (hechas / total) : 0;
   }
 
-  iniciarDescanso() {
+  iniciarDescanso(segundos = 60) {
     this.saltarDescanso(); 
     this.descansoActivo = true;
-    this.tiempoRestante = 60; 
+    this.tiempoRestante = segundos; 
     this.intervaloDescanso = setInterval(() => {
       this.tiempoRestante--;
       if (this.tiempoRestante <= 0) this.saltarDescanso();
@@ -278,29 +338,57 @@ export class MiRutinaPage implements OnDestroy {
 
   cerrarTecnica() { 
     this.modalTecnicaAbierto = false; 
-    this.ejercicioSeleccionado = null;
+    setTimeout(() => {
+      if (!this.modalTecnicaAbierto) this.ejercicioSeleccionado = null;
+    }, 300);
   }
   
-  async terminarRutina() { 
+  async terminarRutina() {
+    if (!this.sesionHoy || this.finalizandoSesion) return;
+
+    // Antitrampa 2: Validar cumplimiento mínimo de series
+    const progresoActual = this.sesionHoy.progreso || 0;
+    if (progresoActual < this.PORCENTAJE_MINIMO_FINALIZAR) {
+      const pct = Math.round(progresoActual * 100);
+      const minPct = Math.round(this.PORCENTAJE_MINIMO_FINALIZAR * 100);
+      const t = await this.toastCtrl.create({
+        message: `Completa al menos el ${minPct}% de la rutina para finalizar (llevas ${pct}%).`,
+        duration: 2600,
+        color: 'warning',
+        mode: 'ios',
+        position: 'top'
+      });
+      t.present();
+      return;
+    }
+
+    // Antitrampa 3: Validar tiempo mínimo real de sesión
+    if (this.tiempoSesionSegundos < this.SEGUNDOS_MINIMOS_SESION) {
+      const t = await this.toastCtrl.create({
+        message: 'La sesión aún es demasiado corta para validarse como completada.',
+        duration: 2600,
+        color: 'warning',
+        mode: 'ios',
+        position: 'top'
+      });
+      t.present();
+      return;
+    }
+
+    // Candado anti doble-clic al finalizar
+    this.finalizandoSesion = true;
     if (this.intervaloSesion) clearInterval(this.intervaloSesion);
+    this.saltarDescanso();
 
     let volumenTotal = 0;
 
-    console.log('🔍 DEPURANDO EJERCICIOS AL FINALIZAR:', this.sesionHoy?.ejercicios);
-
-    if (this.sesionHoy && Array.isArray(this.sesionHoy.ejercicios)) {
-      this.sesionHoy.ejercicios.forEach((ej: any, idx: number) => {
-        
-        // 1. Lectura del peso
+    // Antitrampa 4: Solo sumar kilos de series realmente ejecutadas (seriesHechas > 0)
+    if (Array.isArray(this.sesionHoy.ejercicios)) {
+      this.sesionHoy.ejercicios.forEach((ej: any) => {
         const pesoNum = Number(ej.peso) || parseFloat(ej.peso) || 0;
+        const seriesReales = Number(ej.seriesHechas) || 0;
 
-        if (pesoNum > 0) {
-          // 2. Series efectivas: Si marcó con botón usamos seriesHechas, si no, tomamos la meta del ejercicio o 1
-          const seriesTotales = (ej.seriesHechas && ej.seriesHechas > 0) 
-            ? ej.seriesHechas 
-            : (Number(ej.series) || Number(ej.seriesObjetivo) || 1);
-
-          // 3. Repeticiones
+        if (pesoNum > 0 && seriesReales > 0) {
           let repsNum = 10;
           if (ej.repsMin) {
             repsNum = Number(ej.repsMin);
@@ -309,21 +397,17 @@ export class MiRutinaPage implements OnDestroy {
             if (extraido) repsNum = Number(extraido[0]);
           }
 
-          const subtotal = pesoNum * repsNum * seriesTotales;
-          
-          console.log(`🏋️ Ejercicio ${idx + 1} (${ej.nombre}):`, {
-            pesoLeido: pesoNum,
-            seriesUsadas: seriesTotales,
-            repsUsadas: repsNum,
-            subtotalKilos: subtotal
-          });
-
-          volumenTotal += subtotal;
+          volumenTotal += pesoNum * repsNum * seriesReales;
         }
       });
     }
 
-    console.log('🔥 VOLUMEN TOTAL CALCULADO:', volumenTotal);
+    const xpFinal = Math.round((this.sesionHoy.xp || 500) * Math.min(1, progresoActual));
+    const nombreSesion = this.sesionHoy.nombre || 'Entrenamiento';
+    const tiempoFinal = this.obtenerTiempoFormateado();
+
+    // Limpiamos la sesión en memoria para evitar reenvíos si vuelven atrás
+    this.sesionHoy = null;
 
     try {
       const alumnoRef = doc(this.firestore, `usuarios/${this.uidAlumno}`);
@@ -331,7 +415,6 @@ export class MiRutinaPage implements OnDestroy {
         ultimaActividad: new Date(),
         rachaActual: increment(1) 
       });
-      console.log('¡Racha actualizada en Firebase!');
     } catch (error) {
       console.error('Error al actualizar la racha:', error);
     }
@@ -339,10 +422,10 @@ export class MiRutinaPage implements OnDestroy {
     this.navCtrl.navigateRoot(['/entreno/resumen'], {
       state: { 
         datos: {
-          nombreRutina: this.sesionHoy?.nombre || 'Entrenamiento', 
-          xpGanada: this.sesionHoy?.xp || 500,
+          nombreRutina: nombreSesion, 
+          xpGanada: xpFinal,
           totalKilos: volumenTotal, 
-          tiempo: this.obtenerTiempoFormateado() 
+          tiempo: tiempoFinal
         }
       }
     }); 

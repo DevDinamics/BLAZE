@@ -1,180 +1,284 @@
-<ion-content [fullscreen]="true" style="--background: #f9fafb;">
-  <div class="min-h-full bg-[#f9fafb] px-6 pt-12 pb-20 font-sans">
-
-    <!-- ── HEADER ── -->
-    <div class="flex justify-between items-center mb-6 pt-safe">
+<ion-header class="ion-no-border">
+  <ion-toolbar class="glass-toolbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-4 poppins-font">
+      
       <div>
-        <p class="text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-0.5 leading-none">Nutrición</p>
-        <h1 class="text-2xl font-black text-black uppercase tracking-tight leading-none">
-          SMART <span class="text-emerald-500">FUEL</span>
+        <span class="inline-block text-[11px] font-medium text-slate-400 leading-none">
+          Plan alimentario
+        </span>
+        <h1 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight leading-tight mt-1">
+          Nutrición <span class="text-emerald-600 font-normal">Diaria</span>
         </h1>
       </div>
-      
+
+      <span *ngIf="!cargando && tienePlan" 
+            class="px-3.5 py-1.5 rounded-full bg-white/90 border border-white text-xs font-semibold text-emerald-700 shadow-2xs">
+        {{ (pCalorias * 100) | number:'1.0-0' }}% completado
+      </span>
+
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="nutricion-canvas">
+  <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-28 poppins-font">
+
+    <!-- ============================================== -->
+    <!-- SKELETON DE CARGA                              -->
+    <!-- ============================================== -->
+    <div *ngIf="cargando" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+      <div class="lg:col-span-5 space-y-5">
+        <div class="bg-white/85 rounded-[28px] p-6 h-64"></div>
+        <div class="bg-white/85 rounded-[28px] p-6 h-32"></div>
+      </div>
+      <div class="lg:col-span-7 space-y-4">
+        <div *ngFor="let i of [1,2,3]" class="bg-white/85 rounded-[28px] p-5 h-28"></div>
+      </div>
     </div>
 
-    <!-- ── LOADING ── -->
-    <div *ngIf="cargando" class="h-64 flex items-center justify-center">
-      <ion-spinner name="crescent" color="dark"></ion-spinner>
-    </div>
-
-    <!-- ── SIN PLAN ── -->
-    <div *ngIf="!cargando && !tienePlan" class="h-full flex flex-col justify-center mt-16 relative animate-fade-in-up">
-      <div class="text-center px-4 bg-white border border-gray-200 rounded-3xl p-8 shadow-sm">
-        <div class="h-20 w-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-gray-100">
-          <ion-icon name="lock-closed-outline" class="text-4xl text-gray-400"></ion-icon>
+    <!-- ============================================== -->
+    <!-- ESTADO: SIN PLAN NUTRICIONAL ASIGNADO          -->
+    <!-- ============================================== -->
+    <div *ngIf="!cargando && !tienePlan" 
+         class="min-h-[70vh] flex items-center justify-center animate-fade-in">
+      <div class="bento-card p-8 sm:p-10 w-full max-w-md text-center">
+        <div class="h-16 w-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5">
+          <ion-icon name="lock-closed-outline" class="text-3xl"></ion-icon>
         </div>
-        <h2 class="text-2xl font-black text-black tracking-tight mb-2">Plan <span class="text-emerald-500">Privado</span></h2>
-        <p class="text-gray-500 text-sm mb-8 leading-relaxed font-medium">
-          El servicio de nutrición se diseña 100% a medida. Contacta a tu coach para adquirir tu dieta y desbloquear esta sección.
+
+        <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold mb-2">
+          Plan personalizado
+        </span>
+        <h2 class="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight mb-2">
+          Sin dieta asignada
+        </h2>
+        <p class="text-slate-400 text-xs sm:text-sm mb-7 leading-relaxed">
+          Tu plan nutricional se diseña de forma personalizada según tus objetivos. Contacta a tu entrenador para activarlo.
         </p>
-        <button (click)="regresar()" class="w-full bg-[#1c2431] text-white font-bold py-4 rounded-full text-sm shadow-md active:scale-95 transition-transform">
-           Regresar
-        </button>
-      </div>
-    </div>
 
-    <!-- ── CON PLAN ── -->
-    <div *ngIf="!cargando && tienePlan" class="animate-fade-in-up space-y-6">
-
-      <!-- ✅ MEJORA PRO — Mensaje motivacional dinámico -->
-      <div class="bg-emerald-50 border border-emerald-100 rounded-2xl px-4 py-3 flex items-center gap-3">
-        <div class="h-8 w-8 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
-          <ion-icon name="flame-outline" class="text-white text-base"></ion-icon>
-        </div>
-        <p class="text-emerald-800 text-xs font-bold leading-tight">{{ mensajeMotivacional }}</p>
-      </div>
-
-      <!-- ── CARD CALORÍAS + MACROS ── -->
-      <div class="bg-white rounded-3xl p-6 border border-gray-200 shadow-sm relative overflow-hidden">
-
-        <div class="flex justify-between items-end mb-6 relative z-10">
-          <div>
-            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">Calorías Consumidas</p>
-            <p class="text-3xl font-black text-black leading-none">
-              {{ consumo.calorias }} <span class="text-sm text-gray-400 font-bold">/ {{ metas.calorias }}</span>
-            </p>
-          </div>
-          <div class="text-right">
-            <span class="text-[10px] text-emerald-600 font-bold uppercase bg-emerald-50 px-2 py-1 rounded-md border border-emerald-100">
-              {{ (pCalorias * 100) | number:'1.0-0' }}% Meta
-            </span>
-          </div>
-        </div>
-
-        <div class="h-2.5 w-full bg-gray-100 rounded-full mb-8 relative z-10 overflow-hidden shadow-inner">
-          <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" [style.width.%]="pCalorias * 100"></div>
-        </div>
-
-        <!-- ── MACROS CIRCULARES ── -->
-        <div class="grid grid-cols-3 gap-4 relative z-10">
-
-          <!-- Proteína -->
-          <div class="text-center">
-            <div class="relative h-14 w-14 mx-auto mb-3 flex items-center justify-center">
-              <svg class="w-full h-full -rotate-90 transition-all duration-500" viewBox="0 0 36 36">
-                <path class="text-gray-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="4"/>
-                <path class="text-blue-500 transition-all duration-500" [attr.stroke-dasharray]="(pProteina * 100) + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-              </svg>
-              <ion-icon name="restaurant-outline" class="text-gray-400 text-sm absolute"></ion-icon>
-            </div>
-            <p class="text-black font-bold text-sm">{{ consumo.proteina }}g</p>
-            <p class="text-[9px] text-gray-500 uppercase font-bold tracking-wide">Proteína</p>
-            <!-- ✅ Sub-meta visual -->
-            <p class="text-[8px] text-gray-400 font-medium">/ {{ metas.proteina }}g</p>
-          </div>
-
-          <!-- Carbos -->
-          <div class="text-center">
-            <div class="relative h-14 w-14 mx-auto mb-3 flex items-center justify-center">
-              <svg class="w-full h-full -rotate-90 transition-all duration-500" viewBox="0 0 36 36">
-                <path class="text-gray-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="4"/>
-                <path class="text-yellow-400 transition-all duration-500" [attr.stroke-dasharray]="(pCarbos * 100) + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-              </svg>
-              <ion-icon name="leaf-outline" class="text-gray-400 text-sm absolute"></ion-icon>
-            </div>
-            <p class="text-black font-bold text-sm">{{ consumo.carbos }}g</p>
-            <p class="text-[9px] text-gray-500 uppercase font-bold tracking-wide">Carbos</p>
-            <p class="text-[8px] text-gray-400 font-medium">/ {{ metas.carbos }}g</p>
-          </div>
-
-          <!-- Grasa -->
-          <div class="text-center">
-            <div class="relative h-14 w-14 mx-auto mb-3 flex items-center justify-center">
-              <svg class="w-full h-full -rotate-90 transition-all duration-500" viewBox="0 0 36 36">
-                <path class="text-gray-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="4"/>
-                <path class="text-purple-500 transition-all duration-500" [attr.stroke-dasharray]="(pGrasa * 100) + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-              </svg>
-              <ion-icon name="flame-outline" class="text-gray-400 text-sm absolute"></ion-icon>
-            </div>
-            <p class="text-black font-bold text-sm">{{ consumo.grasa }}g</p>
-            <p class="text-[9px] text-gray-500 uppercase font-bold tracking-wide">Grasa</p>
-            <p class="text-[8px] text-gray-400 font-medium">/ {{ metas.grasa }}g</p>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- ── AGUA ── -->
-      <div class="bg-blue-50 border border-blue-100 rounded-3xl p-5 shadow-sm">
-        <div class="flex justify-between items-center mb-3">
-          <div class="flex items-center gap-4">
-            <div class="h-12 w-12 rounded-full bg-white flex items-center justify-center text-blue-500 border border-blue-100 shadow-sm">
-              <ion-icon name="water-outline" class="text-2xl"></ion-icon>
-            </div>
-            <div>
-              <p class="text-black font-black text-lg">{{ consumo.agua }} ml</p>
-              <p class="text-[10px] text-blue-600 font-bold uppercase tracking-wide">Meta: {{ metas.agua }} ml</p>
-            </div>
-          </div>
-          <button (click)="agregarAgua()" class="h-10 w-10 rounded-full bg-blue-600 text-white flex items-center justify-center active:scale-90 transition-transform shadow-md hover:bg-blue-700">
-            <ion-icon name="add-outline" class="text-2xl"></ion-icon>  <!-- ✅ FIX Bug #4 -->
+        <div class="space-y-2.5">
+          <button (click)="irAlChat()" 
+                  class="w-full emerald-pill text-white font-semibold py-3.5 rounded-full text-sm shadow-xs active:scale-[0.99] transition-all">
+            Escribir a mi entrenador
+          </button>
+          <button (click)="regresar()" 
+                  class="w-full bg-[#f6f8fb] hover:bg-slate-200/70 text-slate-700 font-semibold py-3.5 rounded-full text-xs transition-colors">
+            Volver al inicio
           </button>
         </div>
-        <!-- ✅ MEJORA — Barra de progreso de agua -->
-        <div class="h-1.5 w-full bg-blue-100 rounded-full overflow-hidden">
-          <div class="h-full bg-blue-500 rounded-full transition-all duration-500" [style.width.%]="pAgua * 100"></div>
-        </div>
-        <p class="text-[9px] text-blue-400 font-bold text-right mt-1">{{ (pAgua * 100) | number:'1.0-0' }}%</p>
       </div>
+    </div>
 
-      <!-- ── MENÚ DEL DÍA ── -->
-      <div>
-        <h3 class="text-black font-black text-xl tracking-tight mb-5">Tu Menú de Hoy</h3>
+    <!-- ============================================== -->
+    <!-- ESTADO: PLAN NUTRICIONAL ACTIVO (5 + 7 COLS)   -->
+    <!-- ============================================== -->
+    <div *ngIf="!cargando && tienePlan" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-fade-in">
 
-        <div class="space-y-4">
-          <div *ngFor="let comida of comidas; let i = index"
-               class="group relative bg-white rounded-3xl border border-gray-200 overflow-hidden transition-all duration-300 shadow-sm flex items-center"
-               [ngClass]="{'opacity-50 grayscale bg-gray-50': comida.completado}">
+      <!-- ============================================== -->
+      <!-- COLUMNA IZQUIERDA (5 cols en desktop):         -->
+      <!-- Calorías, Macros Circulares e Hidratación      -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-5">
 
-            <div class="w-24 h-24 shrink-0 relative bg-gray-100">
-              <img [src]="comida.imagen" class="absolute inset-0 w-full h-full object-cover">
-            </div>
+        <!-- Banner de estado del día -->
+        <div class="bg-white/90 border border-white rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xs">
+          <div class="h-8 w-8 rounded-full emerald-pill text-white flex items-center justify-center shrink-0">
+            <ion-icon name="flame-outline" class="text-base"></ion-icon>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-900 truncate">{{ mensajeMotivacional }}</p>
+            <p *ngIf="nombrePlan" class="text-[11px] text-slate-400 truncate">{{ nombrePlan }}</p>
+          </div>
+        </div>
 
-            <div class="flex-1 py-3 px-4 flex flex-col justify-center">
-              <div class="flex items-center gap-2 mb-1.5">
-                <span class="text-[9px] text-emerald-600 font-bold uppercase tracking-widest bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">{{ comida.tipo }}</span>
-                <span class="text-[10px] text-gray-400 font-bold">
-                  <ion-icon name="time-outline" class="mr-0.5"></ion-icon>{{ comida.hora }}
+        <!-- Tarjeta de Calorías y Macros -->
+        <div class="bento-card p-6">
+          <div class="flex items-end justify-between gap-3 mb-4">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Calorías consumidas
+              </p>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-3xl font-bold text-slate-900 tracking-tight">
+                  {{ consumo.calorias }}
+                </span>
+                <span class="text-xs sm:text-sm text-slate-400 font-medium">
+                  / {{ metas.calorias }} kcal
                 </span>
               </div>
-              <h4 class="text-black font-bold text-sm leading-tight mb-1 transition-all line-clamp-1"
-                  [ngClass]="{'line-through text-gray-500': comida.completado}">
-                {{ comida.nombre }}
-              </h4>
-              <p class="text-[10px] text-gray-500 font-bold">{{ comida.calorias }} kcal • {{ comida.macros }}</p>
             </div>
 
-            <div class="pr-4 shrink-0">
-              <button (click)="toggleComida(i)"
+            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+              {{ (pCalorias * 100) | number:'1.0-0' }}%
+            </span>
+          </div>
+
+          <!-- Barra de calorías -->
+          <div class="h-2.5 w-full bg-[#f1f5f9] rounded-full mb-7 overflow-hidden">
+            <div class="h-full emerald-pill rounded-full transition-all duration-500" 
+                 [style.width.%]="pCalorias * 100"></div>
+          </div>
+
+          <!-- Macros Circulares -->
+          <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+
+            <!-- Proteína -->
+            <div class="text-center pt-3">
+              <div class="relative h-14 w-14 mx-auto mb-2.5 flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                  <path class="text-slate-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5"/>
+                  <path class="text-sky-500 transition-all duration-500" [attr.stroke-dasharray]="(pProteina * 100) + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>
+                <ion-icon name="restaurant-outline" class="text-sky-600 text-sm absolute"></ion-icon>
+              </div>
+              <p class="text-slate-900 font-bold text-sm leading-none">{{ consumo.proteina }}g</p>
+              <p class="text-[11px] text-slate-500 font-medium mt-1">Proteína</p>
+              <p class="text-[10px] text-slate-400">Meta {{ metas.proteina }}g</p>
+            </div>
+
+            <!-- Carbohidratos -->
+            <div class="text-center pt-3">
+              <div class="relative h-14 w-14 mx-auto mb-2.5 flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                  <path class="text-slate-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5"/>
+                  <path class="text-amber-400 transition-all duration-500" [attr.stroke-dasharray]="(pCarbos * 100) + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>
+                <ion-icon name="leaf-outline" class="text-amber-500 text-sm absolute"></ion-icon>
+              </div>
+              <p class="text-slate-900 font-bold text-sm leading-none">{{ consumo.carbos }}g</p>
+              <p class="text-[11px] text-slate-500 font-medium mt-1">Carbos</p>
+              <p class="text-[10px] text-slate-400">Meta {{ metas.carbos }}g</p>
+            </div>
+
+            <!-- Grasas -->
+            <div class="text-center pt-3">
+              <div class="relative h-14 w-14 mx-auto mb-2.5 flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                  <path class="text-slate-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5"/>
+                  <path class="text-violet-500 transition-all duration-500" [attr.stroke-dasharray]="(pGrasa * 100) + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>
+                <ion-icon name="flame-outline" class="text-violet-600 text-sm absolute"></ion-icon>
+              </div>
+              <p class="text-slate-900 font-bold text-sm leading-none">{{ consumo.grasa }}g</p>
+              <p class="text-[11px] text-slate-500 font-medium mt-1">Grasas</p>
+              <p class="text-[10px] text-slate-400">Meta {{ metas.grasa }}g</p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Tarjeta de Hidratación -->
+        <div class="bento-card p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3.5">
+              <div class="h-11 w-11 rounded-2xl bg-sky-50 text-[#1d7dfa] flex items-center justify-center shrink-0">
+                <ion-icon name="water-outline" class="text-xl"></ion-icon>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-400">Hidratación diaria</p>
+                <p class="text-lg font-bold text-slate-900 leading-tight mt-0.5">
+                  {{ consumo.agua }} <span class="text-xs font-medium text-slate-400">/ {{ metas.agua }} ml</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button *ngIf="consumo.agua > 0"
+                      (click)="restarAgua()" 
+                      title="Restar 250 ml"
+                      class="h-9 w-9 rounded-full bg-[#f6f8fb] hover:bg-slate-200/70 text-slate-600 flex items-center justify-center active:scale-90 transition-all">
+                <ion-icon name="remove-outline" class="text-base"></ion-icon>
+              </button>
+
+              <button (click)="agregarAgua()" 
+                      class="h-9 px-3.5 rounded-full sky-pill text-white text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all shadow-2xs">
+                <ion-icon name="add-outline" class="text-base"></ion-icon>
+                <span>250 ml</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="h-2 w-full bg-[#f1f5f9] rounded-full overflow-hidden">
+            <div class="h-full sky-pill rounded-full transition-all duration-500" 
+                 [style.width.%]="pAgua * 100"></div>
+          </div>
+          <div class="flex justify-between items-center mt-2 text-[11px] font-medium text-slate-400">
+            <span>Vasos: {{ (consumo.agua / 250) | number:'1.0-0' }}</span>
+            <span class="text-[#1d7dfa] font-semibold">{{ (pAgua * 100) | number:'1.0-0' }}%</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ============================================== -->
+      <!-- COLUMNA DERECHA (7 cols en desktop):           -->
+      <!-- Tiempos de Comida del Día                      -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-7 space-y-4">
+        
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900">Menú del día</h2>
+            <p class="text-xs text-slate-400">Marca cada tiempo conforme completes tus alimentos</p>
+          </div>
+          <span class="text-xs font-semibold text-slate-500 bg-white/85 px-3 py-1 rounded-full border border-white">
+            {{ comidasCompletadasCount }} de {{ comidas.length }} comidas
+          </span>
+        </div>
+
+        <div class="space-y-3.5">
+          <article *ngFor="let comida of comidas; let i = index"
+                   (click)="toggleComida(i)"
+                   class="bento-card p-3.5 sm:p-4 flex items-center gap-3.5 sm:gap-4 cursor-pointer transition-all group"
+                   [ngClass]="comida.completado ? 'bg-white/75 opacity-75' : 'hover:shadow-md'">
+
+            <!-- Imagen de referencia -->
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl shrink-0 relative bg-[#f6f8fb] overflow-hidden">
+              <img [src]="comida.imagen" 
+                   loading="lazy"
+                   class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                   [ngClass]="{'grayscale': comida.completado}">
+            </div>
+
+            <!-- Detalles de la comida -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                  {{ comida.tipo }}
+                </span>
+                <span class="text-[11px] text-slate-400 font-medium inline-flex items-center gap-1">
+                  <ion-icon name="time-outline"></ion-icon>
+                  {{ comida.hora }}
+                </span>
+              </div>
+
+              <h3 class="text-slate-900 font-semibold text-sm sm:text-base leading-snug line-clamp-2"
+                  [ngClass]="{'line-through text-slate-400': comida.completado}">
+                {{ comida.nombre }}
+              </h3>
+
+              <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] font-medium text-slate-500">
+                <span class="text-emerald-700 font-semibold">{{ comida.calorias }} kcal</span>
+                <span class="text-slate-300">·</span>
+                <span class="truncate">{{ comida.macros }}</span>
+              </div>
+            </div>
+
+            <!-- Checkbox circular táctil -->
+            <div class="pr-1 shrink-0">
+              <button type="button"
+                      (click)="toggleComida(i); $event.stopPropagation()"
                       class="h-10 w-10 rounded-full border-2 flex items-center justify-center transition-all active:scale-90"
-                      [ngClass]="comida.completado ? 'bg-emerald-500 border-emerald-500 text-white shadow-md' : 'bg-gray-50 border-gray-200 text-gray-300 hover:border-gray-300 hover:bg-gray-100'">
-                <!-- ✅ FIX Bug #5 — checkmark-outline correctamente registrado -->
-                <ion-icon name="checkmark-outline" class="text-xl font-black" *ngIf="comida.completado"></ion-icon>
+                      [ngClass]="comida.completado 
+                        ? 'emerald-pill border-transparent text-white shadow-xs' 
+                        : 'bg-[#f6f8fb] border-slate-200 text-transparent group-hover:border-emerald-400'">
+                <ion-icon name="checkmark-outline" class="text-lg font-bold"></ion-icon>
               </button>
             </div>
 
-          </div>
+          </article>
         </div>
+
       </div>
 
     </div>

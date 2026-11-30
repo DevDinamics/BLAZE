@@ -1,0 +1,48 @@
+.poppins-font,
+.poppins-font * {
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.glass-toolbar {
+  --background: rgba(238, 243, 248, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  --border-width: 0 0 1px 0;
+  --border-color: rgba(255, 255, 255, 0.85);
+}
+
+.progreso-canvas {
+  --background: #eef3f8;
+}
+
+.bento-card {
+  background: #ffffff;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.035);
+}
+
+.sky-pill {
+  background: linear-gradient(135deg, #56a8fb 0%, #2482f5 55%, #1d7dfa 100%);
+  box-shadow: 0 8px 20px rgba(36, 130, 245, 0.24);
+}
+
+.emerald-pill {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.22);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

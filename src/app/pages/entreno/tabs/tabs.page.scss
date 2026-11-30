@@ -1,38 +1,81 @@
-/* ======================================================
-   DISEÑO NATIVO: APPLE / iOS TABS
-   ====================================================== */
-
-.apple-tab-bar {
-  /* Fondo estilo iOS con efecto de desenfoque (cristal) */
-  --background: rgba(249, 249, 249, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  
-  /* Borde superior muy sutil nativo de iOS */
-  --border: 0.5px solid rgba(0, 0, 0, 0.15);
-  
-  /* Color de los íconos inactivos (Gris iOS) */
-  --color: #8e8e93; 
-  
-  /* Color de la pestaña activa (Azul iOS por defecto, 
-     si lo prefieres negro como tu app, cambia este color a #000000) */
-  --color-selected: #007aff; 
-
-  /* Espaciado seguro para los iPhones con la línea inferior */
-  padding-bottom: env(safe-area-inset-bottom);
+.poppins-font,
+.poppins-font * {
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* Tipografía idéntica a iOS para las etiquetas */
+.blaze-tab-bar {
+  --background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  --border: 1px solid rgba(226, 232, 240, 0.85);
+  --color: #94a3b8;
+  --color-selected: #1d7dfa;
+  height: 62px;
+  padding-top: 4px;
+  padding-bottom: calc(4px + env(safe-area-inset-bottom));
+}
+
 ion-tab-button {
+  --ripple-color: transparent;
+  transition: transform 0.18s ease, color 0.18s ease;
+
+  &:active {
+    transform: scale(0.93);
+  }
+
   ion-label {
     font-size: 10px;
-    font-weight: 500;
-    margin-top: 2px;
+    font-weight: 600;
+    margin-top: 3px;
     letter-spacing: 0.1px;
   }
 
   ion-icon {
-    font-size: 24px;
-    margin-bottom: 2px;
+    font-size: 22px;
+    margin-bottom: 1px;
   }
+}
+
+/* Botón central destacado estilo Apple Fitness */
+.center-workout-tab {
+  overflow: visible;
+
+  .center-pill {
+    height: 36px;
+    width: 48px;
+    border-radius: 16px;
+    background: #eef3f8;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+
+    ion-icon {
+      font-size: 21px;
+      margin: 0;
+    }
+
+    &.active {
+      background: linear-gradient(135deg, #56a8fb 0%, #2482f5 55%, #1d7dfa 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(36, 130, 245, 0.28);
+      transform: translateY(-2px);
+    }
+  }
+}
+
+/* Badge de mensajes sin leer en azul cielo / alerta limpia */
+.chat-badge {
+  --background: #1d7dfa;
+  --color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  padding: 0 5px;
+  border: 2px solid #ffffff;
+  top: 4px;
+  right: calc(50% - 20px);
 }

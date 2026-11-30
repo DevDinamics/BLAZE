@@ -1,98 +1,111 @@
-<ion-content [fullscreen]="true" style="--background: #f9fafb;">
-  
-  <div class="min-h-full flex flex-col justify-between p-6 bg-[#f9fafb] font-sans">
-    
-    <div class="flex-1 flex flex-col justify-center">
+<ion-content [fullscreen]="true" class="resumen-canvas">
+  <div class="min-h-full flex flex-col justify-between px-5 py-8 sm:py-12 poppins-font relative overflow-hidden">
 
-      <div class="text-center mb-10 animate-fade-in-up">
-        
-        <div class="h-28 w-28 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-md border border-gray-100 relative">
-          <div class="absolute inset-0 bg-[#f57c00]/10 rounded-full blur-md"></div>
-          <ion-icon [icon]="iconTrophy" class="text-6xl text-[#f57c00] relative z-10"></ion-icon>
+    <!-- Destello ambiental azul cielo -->
+    <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-[#56a8fb]/15 blur-3xl"></div>
+
+    <!-- Contenedor central responsivo -->
+    <div class="my-auto w-full max-w-lg mx-auto relative z-10 space-y-5">
+
+      <!-- Cabecera de logro -->
+      <div class="text-center mb-6 animate-fade-up">
+        <div class="h-20 w-20 sm:h-24 sm:w-24 rounded-3xl sky-pill text-white flex items-center justify-center mx-auto mb-5 shadow-md">
+          <ion-icon [icon]="iconTrophy" class="text-4xl sm:text-5xl"></ion-icon>
         </div>
         
-        <h1 class="text-4xl font-black text-black tracking-tight leading-none mb-2">
-          ¡MISIÓN<br><span class="text-[#f57c00]">CUMPLIDA!</span>
+        <span class="inline-block px-3.5 py-1 rounded-full bg-white/90 text-[#1d7dfa] text-[11px] font-semibold mb-2 shadow-2xs">
+          Sesión completada
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight leading-snug">
+          {{ resumen.nombreRutina }}
         </h1>
-        <p class="text-gray-500 font-bold uppercase tracking-widest text-xs">Entrenamiento finalizado</p>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          {{ guardando ? 'Sincronizando progreso con tu entrenador...' : 'Registro enviado para validación de XP' }}
+        </p>
       </div>
 
-      <div class="w-full bg-white border border-gray-200 rounded-3xl p-6 mb-6 shadow-sm animate-fade-in-up" style="animation-delay: 0.1s;">
-        <div class="flex justify-between items-end mb-5">
+      <!-- Tarjeta Principal: Experiencia y Nivel -->
+      <div class="bento-card p-6 sm:p-7 animate-fade-up" style="animation-delay: 0.08s;">
+        <div class="flex items-end justify-between gap-4 mb-4">
           <div>
-            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">Experiencia Ganada</p>
-            <p class="text-4xl font-black text-black leading-none tracking-tight">
-              +{{ xpDisplay | number:'1.0-0' }} <span class="text-base text-[#f57c00] ml-1">XP</span>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Recompensa de sesión
             </p>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+                +{{ xpDisplay | number:'1.0-0' }}
+              </span>
+              <span class="text-sm font-bold text-[#1d7dfa]">XP</span>
+            </div>
           </div>
-          <div class="text-right pb-1">
-             <p class="text-sm font-black text-black">Nivel {{ resumen.nivelUsuario }}</p>
+
+          <div class="text-right">
+            <span class="inline-block px-3 py-1 rounded-full bg-[#eef3f8] text-slate-800 text-xs font-semibold">
+              Nivel {{ resumen.nivelUsuario }}
+            </span>
           </div>
         </div>
 
-        <div class="h-3 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-200 shadow-inner">
-          <div class="h-full bg-[#f57c00] transition-all duration-1000 ease-out relative" [style.width.%]="resumen.progresoNivel * 100">
-             <div class="absolute inset-0 w-full bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full animate-[shimmer_2s_infinite]"></div>
-          </div>
+        <!-- Barra de progreso de nivel -->
+        <div class="h-2.5 w-full bg-[#f1f5f9] rounded-full overflow-hidden">
+          <div class="h-full sky-pill rounded-full transition-all duration-1000 ease-out" 
+               [style.width.%]="resumen.progresoNivel * 100"></div>
         </div>
-        <div class="flex justify-between mt-2">
-           <span class="text-[9px] text-gray-400 font-bold">Nivel {{ resumen.nivelUsuario }}</span>
-           <span class="text-[9px] text-gray-400 font-bold">Nivel {{ resumen.nivelUsuario + 1 }}</span>
+
+        <div class="flex justify-between items-center mt-2 text-[11px] font-medium text-slate-400">
+          <span>Nivel {{ resumen.nivelUsuario }}</span>
+          <span>Siguiente: Nivel {{ resumen.nivelUsuario + 1 }}</span>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-4 w-full animate-fade-in-up" style="animation-delay: 0.2s;">
+      <!-- Grid de Métricas: Duración y Volumen Movido -->
+      <div class="grid grid-cols-2 gap-4 animate-fade-up" style="animation-delay: 0.16s;">
         
-        <div class="bg-white p-5 rounded-3xl border border-gray-200 flex flex-col items-center justify-center gap-1 shadow-sm hover:shadow-md transition-shadow">
-          <div class="h-10 w-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 mb-1 border border-gray-100">
+        <div class="bento-card p-5 text-center">
+          <div class="h-10 w-10 rounded-2xl bg-[#eef3f8] text-[#1d7dfa] flex items-center justify-center mx-auto mb-2.5">
             <ion-icon [icon]="iconTime" class="text-xl"></ion-icon>
           </div>
-          <p class="text-2xl font-black text-black tracking-tight">{{ resumen.tiempo }}</p>
-          <p class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Duración</p>
+          <p class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            {{ resumen.tiempo }}
+          </p>
+          <p class="text-[11px] font-medium text-slate-400 mt-0.5">Duración total</p>
         </div>
 
-        <!-- 🚀 FIX EN KILOS MOVIDOS: Condicional para no dividir si es menor a 1000 kg -->
-        <div class="bg-white p-5 rounded-3xl border border-gray-200 flex flex-col items-center justify-center gap-1 shadow-sm hover:shadow-md transition-shadow">
-          <div class="h-10 w-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 mb-1 border border-gray-100">
+        <div class="bento-card p-5 text-center">
+          <div class="h-10 w-10 rounded-2xl bg-[#eef3f8] text-[#1d7dfa] flex items-center justify-center mx-auto mb-2.5">
             <ion-icon [icon]="iconBarbell" class="text-xl"></ion-icon>
           </div>
-          <p class="text-2xl font-black text-black tracking-tight">
-            {{ resumen.totalKilos >= 1000 ? ((resumen.totalKilos / 1000 | number:'1.1-1') + 'k') : (resumen.totalKilos | number:'1.0-0') }}
+          <p class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            {{ resumen.totalKilos >= 1000 ? ((resumen.totalKilos / 1000 | number:'1.1-1') + ' t') : ((resumen.totalKilos | number:'1.0-0') + ' kg') }}
           </p>
-          <p class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">
-            {{ resumen.totalKilos >= 1000 ? 'Toneladas Movidas' : 'Kg Movidos' }}
+          <p class="text-[11px] font-medium text-slate-400 mt-0.5">
+            {{ resumen.totalKilos >= 1000 ? 'Volumen acumulado' : 'Carga movilizada' }}
           </p>
         </div>
 
+      </div>
+
+      <!-- Confirmación sutil de envío al Coach -->
+      <div *ngIf="guardadoExitoso" 
+           class="bg-white/85 border border-white rounded-2xl px-4 py-3 flex items-center gap-3 text-xs text-slate-600 animate-fade-up"
+           style="animation-delay: 0.22s;">
+        <div class="h-7 w-7 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <ion-icon [icon]="iconCheck" class="text-base"></ion-icon>
+        </div>
+        <span>Tu entrenador recibió el reporte de esta sesión para acreditar tus puntos XP.</span>
       </div>
 
     </div>
 
-    <div class="w-full space-y-3 pt-8 pb-4 animate-fade-in-up" style="animation-delay: 0.3s;">
-      <button (click)="volverAlHome()" class="w-full bg-black py-4 rounded-full text-white font-bold text-sm shadow-md active:scale-95 transition-transform flex items-center justify-center gap-2 hover:bg-gray-900">
+    <!-- Botón de salida -->
+    <div class="w-full max-w-lg mx-auto pt-8 pb-2 relative z-10 animate-fade-up" style="animation-delay: 0.28s;">
+      <button (click)="volverAlHome()" 
+              [disabled]="guardando"
+              class="w-full bg-slate-900 hover:bg-black disabled:opacity-50 py-4 rounded-full text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition-all flex items-center justify-center gap-2">
         <ion-icon [icon]="iconHome" class="text-lg"></ion-icon>
-        Volver al Inicio
+        <span>Volver al inicio</span>
       </button>
     </div>
 
   </div>
 </ion-content>
-
-<style>
-  .animate-fade-in-up {
-    animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    opacity: 0;
-    transform: translateY(15px);
-  }
-
-  @keyframes fadeInUp {
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes shimmer {
-    100% { transform: translateX(100%); }
-  }
-</style>

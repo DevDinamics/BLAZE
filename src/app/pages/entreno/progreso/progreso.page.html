@@ -1,161 +1,335 @@
-<ion-header class="ion-no-border absolute top-0 w-full z-50">
-  <div class="pt-safe bg-white/80 backdrop-blur-xl border-b border-gray-100 px-5 pb-3 flex justify-between items-center">
-    <div>
-      <h1 class="text-2xl font-black text-black tracking-tight leading-none mt-2">
-        Resumen
-      </h1>
-    </div>
-    <div class="flex items-center gap-3">
-      <button (click)="compartirLogro()" class="bg-black text-white rounded-full px-4 py-2 flex items-center gap-2 active:scale-95 transition-transform mt-1 shadow-md">
-        <span class="text-sm font-bold tracking-wide">Compartir</span>
-        <ion-icon name="logo-instagram" class="text-xl"></ion-icon>
-      </button>
+<ion-header class="ion-no-border">
+  <ion-toolbar class="glass-toolbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-4 poppins-font">
       
-      <div class="h-9 w-9 rounded-full border border-gray-200 p-0.5 bg-gray-50 mt-1 shadow-sm">
-        <img [src]="perfil?.foto || 'https://ui-avatars.com/api/?name=' + (perfil?.nombre || 'User')" class="h-full w-full rounded-full object-cover">
+      <div>
+        <span class="inline-block text-[11px] font-medium text-slate-400 leading-none">
+          Rendimiento y métricas
+        </span>
+        <h1 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight leading-tight mt-1">
+          Mi Progreso
+        </h1>
       </div>
+
+      <div class="flex items-center gap-2.5">
+        <button (click)="compartirLogro()" 
+                class="sky-pill text-white rounded-full px-4 py-2.5 flex items-center gap-2 text-xs font-semibold shadow-xs hover:opacity-95 active:scale-95 transition-all">
+          <ion-icon name="logo-instagram" class="text-base"></ion-icon>
+          <span>Compartir logro</span>
+        </button>
+        
+        <div routerLink="/entreno/perfil" 
+             class="h-10 w-10 rounded-full bg-white p-0.5 ring-2 ring-white shadow-2xs cursor-pointer overflow-hidden shrink-0">
+          <img [src]="perfil?.foto || 'https://ui-avatars.com/api/?name=' + (perfil?.nombre || 'Atleta') + '&background=eef3f8&color=0f172a'" 
+               class="h-full w-full rounded-full object-cover">
+        </div>
+      </div>
+
     </div>
-  </div>
+  </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" style="--background: #f9fafb;">
-  
-  <div class="px-5 pt-28 pb-32 bg-[#f9fafb] min-h-full font-sans text-black">
-    
-    <h3 class="text-black text-base font-bold tracking-tight mb-3">Actividad de Nivel</h3>
+<ion-content [fullscreen]="true" class="progreso-canvas">
+  <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-28 poppins-font">
 
-    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-200 mb-6 flex items-center justify-between">
-      
-      <div class="relative w-28 h-28 shrink-0">
-        <svg viewBox="0 0 36 36" class="w-full h-full transform -rotate-90 drop-shadow-sm">
-          <path class="text-gray-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="4.5" />
-          <path class="text-[#f57c00]" [attr.stroke-dasharray]="porcentajeProgreso + ', 100'" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" />
-        </svg>
-        <div class="absolute inset-0 flex flex-col items-center justify-center">
-          <ion-icon name="arrow-forward-outline" class="text-white bg-[#f57c00] rounded-full p-1 text-sm absolute top-0 right-3 shadow-md"></ion-icon>
-          <span class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-1">Nivel</span>
-          <span class="text-4xl font-black text-black leading-none">{{ nivelActual }}</span>
-        </div>
+    <!-- ============================================== -->
+    <!-- SKELETON DE CARGA                              -->
+    <!-- ============================================== -->
+    <div *ngIf="cargandoMetricas" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+      <div class="lg:col-span-5 space-y-5">
+        <div class="bg-white/85 rounded-[28px] p-6 h-56"></div>
+        <div class="bg-white/85 rounded-[28px] p-6 h-32"></div>
       </div>
-
-      <div class="flex-1 pl-6">
-        <p class="text-gray-800 text-sm font-bold tracking-tight mb-1">Puntos XP</p>
-        <p class="text-2xl font-black text-[#f57c00] leading-none mb-1">
-          {{ perfil?.xpTotal || 0 }}<span class="text-xs text-gray-400 font-bold uppercase ml-1">/ {{ xpParaSiguienteNivel }}</span>
-        </p>
-        <p class="text-[11px] text-gray-500 font-medium">Te faltan {{ xpParaSiguienteNivel - (perfil?.xpTotal || 0) }} XP</p>
+      <div class="lg:col-span-7 grid grid-cols-2 gap-4">
+        <div *ngFor="let i of [1,2,3,4]" class="bg-white/85 rounded-[28px] p-5 h-40"></div>
       </div>
-
     </div>
 
-    <div class="grid grid-cols-2 gap-4 mb-8">
-      
-      <div class="bg-white rounded-3xl p-4 border border-gray-200 relative overflow-hidden flex flex-col justify-between min-h-[140px] shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-center w-full">
-          <span class="text-black font-bold text-[15px]">Conteo</span>
-          <ion-icon name="chevron-forward" class="text-purple-500 font-bold"></ion-icon>
-        </div>
-        <div>
-          <p class="text-xs text-gray-500 font-medium mb-0.5">Total Historico</p>
-          <p class="text-3xl font-black text-purple-600">{{ stats.entrenosCompletados }}</p>
-          
-          <div class="flex items-end gap-1 h-8 mt-2">
-            <div class="w-1.5 bg-purple-500/30 rounded-t-sm" style="height: 30%"></div>
-            <div class="w-1.5 bg-purple-500/50 rounded-t-sm" style="height: 50%"></div>
-            <div class="w-1.5 bg-purple-500 rounded-t-sm" style="height: 80%"></div>
-            <div class="w-1.5 bg-purple-500/20 rounded-t-sm ml-2" style="height: 20%"></div>
-            <div class="w-1.5 bg-purple-500/40 rounded-t-sm" style="height: 40%"></div>
-            <div class="w-1.5 bg-purple-500/80 rounded-t-sm" style="height: 100%"></div>
+    <!-- ============================================== -->
+    <!-- CONTENIDO PRINCIPAL BENTO (5 + 7 COLS)         -->
+    <!-- ============================================== -->
+    <div *ngIf="!cargandoMetricas" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-fade-in">
+
+      <!-- ============================================== -->
+      <!-- COLUMNA IZQUIERDA (5 cols en desktop):         -->
+      <!-- Anillos Estilo Apple Fitness + Semana Activa   -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-5">
+
+        <!-- Tarjeta de Anillos de Actividad (Nivel + Meta Semanal) -->
+        <div class="bento-card p-6 sm:p-7">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Anillos de actividad</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Progreso de nivel y constancia semanal</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-blue-50 text-[#1d7dfa] text-xs font-semibold">
+              Nivel {{ nivelActual }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-6">
+            <!-- Doble Anillo SVG estilo Apple Fitness -->
+            <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+                <!-- Anillo exterior: XP Nivel (Azul cielo) -->
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#eef3f8" stroke-width="8.5" />
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#1d7dfa" stroke-width="8.5"
+                        [attr.stroke-dasharray]="(porcentajeProgreso * 2.6389) + ', 264'"
+                        stroke-linecap="round" class="transition-all duration-700" />
+
+                <!-- Anillo interior: Semana Activa (Verde esmeralda) -->
+                <circle cx="50" cy="50" r="30" fill="none" stroke="#ecfdf5" stroke-width="8.5" />
+                <circle cx="50" cy="50" r="30" fill="none" stroke="#10b981" stroke-width="8.5"
+                        [attr.stroke-dasharray]="(porcentajeSemana * 1.8849) + ', 189'"
+                        stroke-linecap="round" class="transition-all duration-700" />
+              </svg>
+
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Nivel</span>
+                <span class="text-2xl font-bold text-slate-900 leading-none mt-0.5">{{ nivelActual }}</span>
+              </div>
+            </div>
+
+            <!-- Leyenda de anillos -->
+            <div class="flex-1 space-y-4">
+              <div>
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                  <span class="h-2.5 w-2.5 rounded-full bg-[#1d7dfa]"></span>
+                  <span>Experiencia (XP)</span>
+                </div>
+                <p class="text-lg font-bold text-slate-900 mt-0.5 leading-none">
+                  {{ perfil?.xpTotal || 0 }} <span class="text-xs font-medium text-slate-400">/ {{ xpParaSiguienteNivel }}</span>
+                </p>
+                <p class="text-[11px] text-slate-400 mt-1">
+                  Faltan {{ xpRestante }} XP para nivel {{ nivelActual + 1 }}
+                </p>
+              </div>
+
+              <div class="h-px bg-slate-100"></div>
+
+              <div>
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                  <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                  <span>Semana actual</span>
+                </div>
+                <p class="text-sm font-bold text-emerald-600 mt-0.5">
+                  {{ diasCompletadosSemana }} de 7 días activos
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="bg-white rounded-3xl p-4 border border-gray-200 relative overflow-hidden flex flex-col justify-between min-h-[140px] shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-center w-full">
-          <span class="text-black font-bold text-[15px]">Volumen</span>
-          <ion-icon name="chevron-forward" class="text-cyan-500 font-bold"></ion-icon>
-        </div>
-        <div>
-          <p class="text-xs text-gray-500 font-medium mb-0.5">Kilos movidos</p>
-          <p class="text-3xl font-black text-cyan-600">{{ (stats.kilosLevantados / 1000).toFixed(1) }} <span class="text-sm">K</span></p>
-          
-          <div class="flex items-end gap-1 h-8 mt-2">
-            <div class="w-1.5 bg-cyan-500/40 rounded-t-sm" style="height: 60%"></div>
-            <div class="w-1.5 bg-cyan-500/60 rounded-t-sm" style="height: 70%"></div>
-            <div class="w-1.5 bg-cyan-500 rounded-t-sm" style="height: 90%"></div>
-            <div class="w-1.5 bg-cyan-500/30 rounded-t-sm ml-2" style="height: 40%"></div>
-            <div class="w-1.5 bg-cyan-500/80 rounded-t-sm" style="height: 100%"></div>
-            <div class="w-1.5 bg-cyan-500/50 rounded-t-sm" style="height: 80%"></div>
+        <!-- Tarjeta de Calendario Semanal -->
+        <div class="bento-card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-semibold text-slate-900">Actividad de la semana</h3>
+            <span class="text-xs font-medium text-slate-400">Lunes – Domingo</span>
+          </div>
+
+          <div class="grid grid-cols-7 gap-2 text-center">
+            <div *ngFor="let dia of semana" class="flex flex-col items-center gap-2">
+              <div class="h-10 w-10 rounded-full flex items-center justify-center transition-all"
+                   [ngClass]="dia.completado 
+                     ? 'emerald-pill text-white shadow-2xs' 
+                     : 'bg-[#f6f8fb] text-slate-400 border border-slate-100'">
+                <ion-icon *ngIf="dia.completado" name="checkmark-sharp" class="text-base font-bold"></ion-icon>
+                <span *ngIf="!dia.completado" class="text-xs font-semibold">{{ dia.dia }}</span>
+              </div>
+              <span class="text-[11px] font-semibold" 
+                    [ngClass]="dia.completado ? 'text-slate-900' : 'text-slate-400'">
+                {{ dia.dia }}
+              </span>
+            </div>
           </div>
         </div>
+
       </div>
 
-      <div class="bg-white rounded-3xl p-4 border border-gray-200 relative overflow-hidden flex flex-col justify-between min-h-[120px] shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-center w-full">
-          <span class="text-black font-bold text-[15px]">Racha</span>
-          <ion-icon name="flame" class="text-orange-500"></ion-icon>
+      <!-- ============================================== -->
+      <!-- COLUMNA DERECHA (7 cols en desktop):           -->
+      <!-- 4 KPIs Reales + Historial de Sesiones          -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Grid 2x2 de Métricas Reales -->
+        <div class="grid grid-cols-2 gap-4">
+          
+          <!-- KPI 1: Sesiones Completadas -->
+          <div class="bento-card p-5 flex flex-col justify-between min-h-[156px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Sesiones</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1d7dfa] text-[10px] font-semibold">
+                {{ stats.tendenciaEntrenos }} esta sem.
+              </span>
+            </div>
+
+            <div class="my-2">
+              <p class="text-3xl font-bold text-slate-900 tracking-tight leading-none">
+                {{ stats.entrenosCompletados }}
+              </p>
+              <p class="text-[11px] text-slate-400 mt-1">Entrenos validados</p>
+            </div>
+
+            <!-- Mini barras dinámicas de últimas 6 sesiones -->
+            <div class="flex items-end gap-1.5 h-7 pt-1">
+              <div *ngFor="let barra of barrasSesiones" 
+                   class="flex-1 rounded-full bg-[#1d7dfa]/80 transition-all duration-500"
+                   [style.height.%]="barra"></div>
+            </div>
+          </div>
+
+          <!-- KPI 2: Volumen Total Movido -->
+          <div class="bento-card p-5 flex flex-col justify-between min-h-[156px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Volumen</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-semibold">
+                {{ stats.tendenciaKilos }}
+              </span>
+            </div>
+
+            <div class="my-2">
+              <p class="text-3xl font-bold text-slate-900 tracking-tight leading-none">
+                {{ stats.kilosLevantados >= 1000 ? ((stats.kilosLevantados / 1000) | number:'1.1-1') : (stats.kilosLevantados | number:'1.0-0') }}
+                <span class="text-sm font-semibold text-sky-600">
+                  {{ stats.kilosLevantados >= 1000 ? 't' : 'kg' }}
+                </span>
+              </p>
+              <p class="text-[11px] text-slate-400 mt-1">Carga total movilizada</p>
+            </div>
+
+            <!-- Mini barras dinámicas de volumen por sesión -->
+            <div class="flex items-end gap-1.5 h-7 pt-1">
+              <div *ngFor="let barra of barrasVolumen" 
+                   class="flex-1 rounded-full bg-sky-500/80 transition-all duration-500"
+                   [style.height.%]="barra"></div>
+            </div>
+          </div>
+
+          <!-- KPI 3: Racha Activa -->
+          <div class="bento-card p-5 flex flex-col justify-between min-h-[136px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Racha actual</span>
+              <div class="h-8 w-8 rounded-full bg-blue-50 text-[#1d7dfa] flex items-center justify-center">
+                <ion-icon name="flame" class="text-base"></ion-icon>
+              </div>
+            </div>
+            <div>
+              <p class="text-3xl font-bold text-slate-900 tracking-tight leading-none">
+                {{ stats.rachaDias }} <span class="text-sm font-medium text-slate-400">días</span>
+              </p>
+              <p class="text-[11px] text-slate-400 mt-1">Constancia consecutiva</p>
+            </div>
+          </div>
+
+          <!-- KPI 4: Tiempo Invertido -->
+          <div class="bento-card p-5 flex flex-col justify-between min-h-[136px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Tiempo activo</span>
+              <div class="h-8 w-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <ion-icon name="time" class="text-base"></ion-icon>
+              </div>
+            </div>
+            <div>
+              <p class="text-3xl font-bold text-slate-900 tracking-tight leading-none">
+                {{ stats.minutosEntrenados }} <span class="text-sm font-medium text-slate-400">min</span>
+              </p>
+              <p class="text-[11px] text-slate-400 mt-1">Tiempo efectivo registrado</p>
+            </div>
+          </div>
+
         </div>
-        <div class="mt-2">
-          <p class="text-3xl font-black text-orange-500">{{ stats.rachaDias }} <span class="text-sm text-gray-400 font-bold">Días</span></p>
-          <p class="text-xs text-gray-500 font-medium mt-1">Mantén el fuego vivo</p>
+
+        <!-- Historial Reciente de Entrenamientos Aprobados -->
+        <div class="bento-card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Historial reciente</h3>
+              <p class="text-xs text-slate-400">Últimas sesiones validadas por tu entrenador</p>
+            </div>
+            <span *ngIf="historialReciente.length > 0" class="text-xs font-semibold text-[#1d7dfa]">
+              {{ historialReciente.length }} recientes
+            </span>
+          </div>
+
+          <div *ngIf="historialReciente.length === 0" class="py-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">Aún no hay sesiones aprobadas</p>
+            <p class="text-xs text-slate-400 mt-1">Completa tu primera rutina para comenzar a registrar métricas.</p>
+          </div>
+
+          <div *ngIf="historialReciente.length > 0" class="space-y-2.5">
+            <div *ngFor="let item of historialReciente" 
+                 class="p-3.5 rounded-2xl bg-[#f8fafc] border border-slate-100 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="h-10 w-10 rounded-xl bg-white text-[#1d7dfa] flex items-center justify-center border border-slate-200/70 shrink-0">
+                  <ion-icon name="barbell-outline" class="text-lg"></ion-icon>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900 truncate">
+                    {{ item.nombreRutina || 'Sesión completada' }}
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">
+                    {{ item.fechaTexto }} · {{ item.duracionMinutos || 0 }} min
+                  </p>
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <p class="text-xs font-bold text-slate-900">
+                  {{ (item.totalKilos || 0) | number:'1.0-0' }} kg
+                </p>
+                <span class="text-[10px] font-semibold text-emerald-600">
+                  +{{ item.xpReclamada || 500 }} XP
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
+
       </div>
 
-      <div class="bg-white rounded-3xl p-4 border border-gray-200 relative overflow-hidden flex flex-col justify-between min-h-[120px] shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-center w-full">
-          <span class="text-black font-bold text-[15px]">Tiempo</span>
-          <ion-icon name="time" class="text-emerald-500"></ion-icon>
-        </div>
-        <div class="mt-2">
-          <p class="text-3xl font-black text-emerald-500">{{ stats.minutosEntrenados }} <span class="text-sm text-gray-400 font-bold">Min</span></p>
-          <p class="text-xs text-gray-500 font-medium mt-1">Dedicación pura</p>
-        </div>
-      </div>
-
-    </div>
-
-    <h3 class="text-black text-base font-bold tracking-tight mb-3">Tu Semana</h3>
-    <div class="bg-white border border-gray-200 rounded-3xl p-5 flex justify-between items-center mb-4 shadow-sm">
-      <div *ngFor="let dia of semana" class="flex flex-col items-center gap-2">
-        <div class="h-9 w-9 rounded-full flex items-center justify-center transition-all border border-gray-100"
-             [ngClass]="dia.completado ? 'bg-green-500 text-white border-green-500 shadow-md' : 'bg-gray-50 text-gray-400'">
-          <ion-icon *ngIf="dia.completado" name="checkmark-sharp" class="text-xl"></ion-icon>
-          <span *ngIf="!dia.completado" class="text-xs font-bold">{{ dia.dia }}</span>
-        </div>
-        <span class="text-[10px] font-bold uppercase" [ngClass]="dia.completado ? 'text-black' : 'text-gray-400'">{{ dia.dia }}</span>
-      </div>
     </div>
 
   </div>
 </ion-content>
 
+<!-- ============================================== -->
+<!-- MODAL PREVIEW PARA COMPARTIR EN INSTAGRAM      -->
+<!-- ============================================== -->
 <ion-modal [isOpen]="modalPreviewAbierto" (didDismiss)="cerrarPreview()">
   <ng-template>
-    <ion-header class="ion-no-border absolute top-0 w-full z-50 bg-transparent">
-      <ion-toolbar class="bg-transparent" style="--background: transparent;">
-        <ion-buttons slot="start">
-          <button (click)="cerrarPreview()" class="text-gray-900 font-bold bg-white/90 backdrop-blur-md rounded-full px-4 py-2 ml-4 shadow-sm mt-2 active:scale-95 transition-transform border border-gray-200">
-            Volver
+    <ion-header class="ion-no-border">
+      <ion-toolbar class="glass-toolbar">
+        <div class="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between poppins-font">
+          <button (click)="cerrarPreview()" 
+                  class="px-4 py-2 rounded-full bg-white text-slate-800 text-xs font-semibold border border-slate-200/80 active:scale-95">
+            Cerrar
           </button>
-        </ion-buttons>
-        <ion-title class="font-black text-center text-gray-900 mt-2">Compartir</ion-title>
+          <span class="text-sm font-semibold text-slate-900">Vista previa Story</span>
+          <div class="w-16"></div>
+        </div>
       </ion-toolbar>
     </ion-header>
 
-    <ion-content style="--background: #f4f5f8;">
-      <div class="flex flex-col items-center justify-center min-h-full px-6 pt-24 pb-8">
+    <ion-content class="progreso-canvas">
+      <div class="flex flex-col items-center justify-center min-h-full px-6 py-8 poppins-font">
         
-        <div class="relative w-full max-w-[300px] aspect-[9/16] rounded-[2.5rem] shadow-2xl overflow-hidden mb-8 border-[6px] border-white bg-gray-200">
-           <img [src]="imagenPreviewBase64" class="w-full h-full object-cover">
+        <div class="relative w-full max-w-[290px] aspect-[9/16] rounded-[36px] shadow-xl overflow-hidden mb-7 border-4 border-white bg-slate-900">
+          <img [src]="imagenPreviewBase64" class="w-full h-full object-cover">
         </div>
 
-        <div class="w-full max-w-[300px] flex flex-col gap-3">
-          <button (click)="compartirNativo()" class="w-full bg-black text-white font-bold py-4 rounded-full text-lg shadow-lg active:scale-95 transition-transform flex justify-center items-center gap-2">
-            Compartir <ion-icon name="logo-instagram" class="text-2xl"></ion-icon>
+        <div class="w-full max-w-[300px] space-y-2.5">
+          <button (click)="compartirNativo()" 
+                  class="w-full sky-pill text-white font-semibold py-3.5 rounded-full text-sm shadow-sm active:scale-[0.99] transition-all flex justify-center items-center gap-2">
+            <ion-icon name="logo-instagram" class="text-lg"></ion-icon>
+            <span>Compartir en Instagram</span>
           </button>
           
-          <button (click)="descargarImagen()" class="w-full bg-white text-gray-700 font-bold py-3.5 rounded-full text-sm shadow-sm border border-gray-200 active:scale-95 transition-transform flex justify-center items-center gap-2">
-            <ion-icon name="download-outline" class="text-lg"></ion-icon> Guardar en dispositivo
+          <button (click)="descargarImagen()" 
+                  class="w-full bg-white text-slate-700 font-semibold py-3.5 rounded-full text-xs border border-slate-200/80 active:scale-[0.99] transition-all flex justify-center items-center gap-2">
+            <ion-icon name="download-outline" class="text-base"></ion-icon>
+            <span>Guardar imagen (9:16)</span>
           </button>
         </div>
 
@@ -164,58 +338,83 @@
   </ng-template>
 </ion-modal>
 
-<div id="shareImageNode" class="fixed -top-[3000px] left-0 w-[1080px] h-[1920px] bg-[#ffffff] flex flex-col justify-center items-center text-center font-sans z-[-1] overflow-hidden">
+<!-- ============================================== -->
+<!-- LIENZO OCULTO 1080x1920 PARA INSTAGRAM STORIES -->
+<!-- ============================================== -->
+<div id="shareImageNode" 
+     class="fixed -top-[3500px] left-0 w-[1080px] h-[1920px] bg-[#0f172a] flex flex-col justify-between p-20 poppins-font z-[-1] overflow-hidden">
   
+  <!-- Destellos de fondo estilo Apple Fitness / Adidas -->
+  <div class="absolute -top-32 -right-32 w-[700px] h-[700px] rounded-full bg-[#1d7dfa]/25 blur-[120px]"></div>
+  <div class="absolute -bottom-32 -left-32 w-[700px] h-[700px] rounded-full bg-emerald-500/20 blur-[120px]"></div>
 
-  <div class="absolute top-24 flex flex-col items-center opacity-90">
-    <div class=" h-30 w-30 rounded-[2rem] flex items-center justify-center shadow-2xl  mb-6 p-2">
-      <img src="assets/logo-bn.png" onerror="this.src='assets/icon/favicon.png'" class="h-20 w-20 object-contain">
-    </div>
-    <h2 class="text-5xl font-black text-black tracking-[0.3em] ml-3">BLAZE</h2>
-  </div>
-
-  <div class="relative z-10 w-[900px] bg-gray-50 rounded-[3.5rem] p-12 shadow-[0_30px_80px_-15px_rgba(0,0,0,0.8)] flex flex-col text-left">
-    
-    <div class="flex items-center justify-between mb-10 pb-10 border-b-[3px] border-gray-100">
-      <div class="flex items-center gap-6">
-        <div class="h-32 w-32 rounded-full border-[5px] border-gray-100 p-1 bg-white">
-          <img *ngIf="avatarBase64" [src]="avatarBase64" class="h-full w-full rounded-full object-cover">
-        </div>
-        <div>
-          <div class="flex items-center gap-3">
-            <h3 class="text-5xl font-black text-gray-900 tracking-tight">{{ perfil?.nombre || 'Atleta' }}</h3>
-            <svg class="w-10 h-10 text-[#f57c00]" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-          </div>
-          <p class="text-2xl text-gray-400 font-bold mt-2">@{{ (perfil?.nombre || 'atleta').split(' ')[0].toLowerCase() }}_fit</p>
-        </div>
+  <!-- Marca superior -->
+  <div class="relative z-10 flex items-center justify-between">
+    <div class="flex items-center gap-5">
+      <div class="h-20 w-20 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center p-3">
+        <img src="assets/logo-bn.png" onerror="this.src='assets/icon/favicon.png'" class="h-full w-full object-contain invert">
       </div>
-      <div class="bg-gray-100 border border-gray-200 p-6 rounded-3xl">
-         <svg class="w-12 h-12 text-black" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z" clip-rule="evenodd"></path></svg>
-      </div>
-    </div>
-
-    <div class="flex justify-between items-end mb-12">
       <div>
-        <h2 class="text-7xl font-black text-black tracking-tighter leading-none mb-4">Nivel {{ nivelActual }}</h2>
-        <p class="text-4xl text-gray-500 font-bold">{{ stats.rachaDias }} días de racha 🔥</p>
+        <p class="text-3xl font-bold text-white tracking-[0.22em]">BLAZE</p>
+        <p class="text-xl text-slate-400 font-medium mt-1">Performance & Training</p>
       </div>
     </div>
 
-    <div class="grid grid-cols-3 gap-6">
-      <div class="bg-white rounded-[2rem] border border-gray-100 p-8 flex flex-col justify-center shadow-sm">
-        <p class="text-xl text-gray-400 font-bold uppercase tracking-widest mb-3">Volumen</p>
-        <p class="text-[2.75rem] leading-none font-black text-black">{{ (stats.kilosLevantados / 1000).toFixed(1) }}k <span class="text-2xl text-gray-400">lb</span></p>
+    <span class="px-7 py-3 rounded-full bg-white/10 border border-white/15 text-sky-300 text-2xl font-semibold">
+      Nivel {{ nivelActual }}
+    </span>
+  </div>
+
+  <!-- Tarjeta Central de Logros -->
+  <div class="relative z-10 bg-white rounded-[56px] p-16 shadow-2xl space-y-12">
+    
+    <!-- Usuario -->
+    <div class="flex items-center gap-7 pb-10 border-b-2 border-slate-100">
+      <div class="h-28 w-28 rounded-full p-1.5 bg-[#eef3f8]">
+        <img *ngIf="avatarBase64" [src]="avatarBase64" class="h-full w-full rounded-full object-cover">
       </div>
-      <div class="bg-white rounded-[2rem] border border-gray-100 p-8 flex flex-col justify-center shadow-sm">
-        <p class="text-xl text-gray-400 font-bold uppercase tracking-widest mb-3">Tiempo</p>
-        <p class="text-[2.75rem] leading-none font-black text-black">{{ stats.minutosEntrenados }} <span class="text-2xl text-gray-400">m</span></p>
-      </div>
-      <div class="bg-white rounded-[2rem] border border-gray-100 p-8 flex flex-col justify-center shadow-sm">
-        <p class="text-xl text-gray-400 font-bold uppercase tracking-widest mb-3">Sesiones</p>
-        <p class="text-[2.75rem] leading-none font-black text-black flex items-center gap-2">{{ stats.entrenosCompletados }} <span class="text-3xl text-yellow-500">🥇</span></p>
+      <div>
+        <h3 class="text-5xl font-bold text-slate-900 tracking-tight">
+          {{ perfil?.nombre || 'Atleta' }}
+        </h3>
+        <p class="text-2xl text-slate-400 font-medium mt-2">
+          Resumen de rendimiento · {{ stats.rachaDias }} días de racha
+        </p>
       </div>
     </div>
+
+    <!-- Métrica Principal -->
+    <div>
+      <p class="text-2xl font-semibold uppercase tracking-widest text-[#1d7dfa] mb-3">
+        Carga total movilizada
+      </p>
+      <p class="text-[110px] font-bold text-slate-900 leading-none tracking-tight">
+        {{ stats.kilosLevantados >= 1000 ? ((stats.kilosLevantados / 1000) | number:'1.1-1') + ' t' : (stats.kilosLevantados | number:'1.0-0') + ' kg' }}
+      </p>
+    </div>
+
+    <!-- 3 Métricas Inferiores -->
+    <div class="grid grid-cols-3 gap-6 pt-4">
+      <div class="bg-[#f6f8fb] rounded-[32px] p-8">
+        <p class="text-xl text-slate-400 font-semibold mb-2">Sesiones</p>
+        <p class="text-5xl font-bold text-slate-900">{{ stats.entrenosCompletados }}</p>
+      </div>
+      <div class="bg-[#f6f8fb] rounded-[32px] p-8">
+        <p class="text-xl text-slate-400 font-semibold mb-2">Tiempo</p>
+        <p class="text-5xl font-bold text-slate-900">{{ stats.minutosEntrenados }}m</p>
+      </div>
+      <div class="bg-blue-50 rounded-[32px] p-8">
+        <p class="text-xl text-[#1d7dfa] font-semibold mb-2">Puntos XP</p>
+        <p class="text-5xl font-bold text-[#1d7dfa]">{{ perfil?.xpTotal || 0 }}</p>
+      </div>
+    </div>
+
   </div>
-  
-  <p class="absolute bottom-24 text-black/50 text-3xl font-bold tracking-widest uppercase">Diseñado en Blaze App</p>
+
+  <!-- Pie de tarjeta Story -->
+  <div class="relative z-10 flex items-center justify-between text-slate-400 text-2xl font-medium">
+    <span>BLAZE FITNESS APP</span>
+    <span>{{ fechaHoyStory }}</span>
+  </div>
+
 </div>

@@ -1,272 +1,456 @@
-<ion-content [fullscreen]="true" style="--background: #ffffff;">
-  
-  <div class="min-h-full bg-white pb-24 font-sans text-gray-900">
-
-    <div class="pt-12 pb-8 flex flex-col items-center">
+<ion-header class="ion-no-border">
+  <ion-toolbar class="glass-toolbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-4 poppins-font">
       
-      <div class="relative mb-4 z-10">
-        <div class="h-28 w-28 rounded-full bg-gray-50 overflow-hidden shadow-sm border border-gray-200">
-          <img [src]="usuario.avatar" class="h-full w-full object-contain mix-blend-multiply">
-        </div>
-        <button *ngIf="editando" (click)="abrirModalFoto()" class="absolute bottom-0 right-0 h-9 w-9 bg-black text-white rounded-full border-4 border-white shadow-sm flex items-center justify-center cursor-pointer active:scale-90 transition-transform">
-          <ion-icon [icon]="iconCamera" class="text-sm"></ion-icon>
+      <div class="flex items-center gap-3.5">
+        <button (click)="regresar()" 
+                class="h-10 w-10 rounded-full bg-white hover:bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-800 active:scale-95 transition-all shadow-2xs">
+          <ion-icon [icon]="iconArrowBack" class="text-lg"></ion-icon>
         </button>
-      </div>
-      
-      <div class="text-center px-4">
-        <h1 class="text-2xl font-black tracking-tight text-black flex items-center justify-center gap-1 mb-1">
-          {{ usuario.nombre }} {{ usuario.apellido }}
-          <ion-icon [icon]="iconCheckmarkCircle" class="text-green-500 text-xl"></ion-icon>
-        </h1>
-        
-        <div class="flex items-center justify-center gap-3 mt-3 text-gray-500 text-xs font-medium">
-          <span class="flex items-center gap-1 bg-gray-50 px-2.5 py-1 rounded-md border border-gray-100">
-            <ion-icon [icon]="iconHappy"></ion-icon> {{ usuario.edad || 26 }} años
+        <div>
+          <span class="inline-block text-[11px] font-medium text-slate-400 leading-none">
+            Cuenta y expediente
           </span>
-          <span class="flex items-center gap-1 bg-gray-50 px-2.5 py-1 rounded-md border border-gray-100">
-            <ion-icon [icon]="iconCalendar"></ion-icon> Se unió en {{ usuario.miembroDesde }}
-          </span>
+          <h1 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight leading-tight mt-1">
+            Mi Perfil
+          </h1>
         </div>
+      </div>
 
-        <button (click)="alternarEdicion()" class="mt-6 bg-black text-white font-bold text-sm px-8 py-3 rounded-full active:scale-95 transition-transform shadow-md hover:bg-gray-800">
-          {{ editando ? 'Guardar Cambios' : 'Editar Perfil' }}
+      <!-- Acciones de edición en desktop -->
+      <div class="hidden sm:flex items-center gap-2.5">
+        <button *ngIf="editando"
+                (click)="cancelarEdicion()"
+                class="px-4 py-2.5 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-slate-900 text-xs font-semibold transition-all">
+          Cancelar
+        </button>
+        <button (click)="alternarEdicion()" 
+                class="px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 shadow-2xs transition-all active:scale-95"
+                [ngClass]="editando ? 'sky-pill text-white' : 'bg-slate-900 hover:bg-black text-white'">
+          <ion-icon [icon]="editando ? iconCheckmark : iconCreate" class="text-base"></ion-icon>
+          <span>{{ editando ? 'Guardar cambios' : 'Editar perfil' }}</span>
         </button>
       </div>
+
     </div>
+  </ion-toolbar>
+</ion-header>
 
-    <!-- Pestañas -->
-    <div class="flex overflow-x-auto gap-3 px-6 mb-8 pb-2 scrollbar-hide">
-      <button (click)="tabActual = 'personal'" 
-              class="px-5 py-2.5 rounded-full text-sm font-bold transition-all whitespace-nowrap"
-              [ngClass]="tabActual === 'personal' ? 'bg-black text-white shadow-md' : 'bg-white text-black border border-gray-200 hover:bg-gray-50'">
-        Personal
-      </button>
-      <button (click)="tabActual = 'preferencias'" 
-              class="px-5 py-2.5 rounded-full text-sm font-bold transition-all whitespace-nowrap"
-              [ngClass]="tabActual === 'preferencias' ? 'bg-black text-white shadow-md' : 'bg-white text-black border border-gray-200 hover:bg-gray-50'">
-        Preferencias
-      </button>
-      <button (click)="tabActual = 'actividad'" 
-              class="px-5 py-2.5 rounded-full text-sm font-bold transition-all whitespace-nowrap"
-              [ngClass]="tabActual === 'actividad' ? 'bg-black text-white shadow-md' : 'bg-white text-black border border-gray-200 hover:bg-gray-50'">
-        Actividad
-      </button>
-    </div>
+<ion-content [fullscreen]="true" class="perfil-canvas">
+  <div class="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-28 poppins-font">
 
-    <!-- TAB: Personal -->
-    <div *ngIf="tabActual === 'personal'" class="px-6 animate-fade-in">
-      <div class="mb-10">
-        <h3 class="font-black text-xl tracking-tight text-black mb-1">Información de contacto</h3>
-        <p class="text-gray-500 text-sm font-medium mb-6">Datos de contacto y comunicación</p>
-
-        <div class="space-y-6">
-          <div class="border-b border-gray-100 pb-5">
-            <p class="text-sm font-bold text-black mb-2">Biografía</p>
-            <div *ngIf="!editando">
-              <p class="text-gray-500 text-sm font-medium italic" [ngClass]="{'text-gray-400': !usuario.bio}">
-                "{{ usuario.bio || 'Aún no has agregado una biografía.' }}"
-              </p>
-            </div>
-            <div *ngIf="editando">
-              <textarea [(ngModel)]="usuario.bio" rows="3" placeholder="Escribe algo sobre ti y tus metas..." 
-                        class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-medium outline-none focus:border-black transition-colors shadow-sm resize-none"></textarea>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-4 border-b border-gray-100 pb-5">
-            <div class="h-10 w-10 rounded-full bg-gray-50 flex items-center justify-center shrink-0 border border-gray-100">
-              <ion-icon [icon]="iconMail" class="text-gray-600 text-lg"></ion-icon>
-            </div>
-            <div class="flex-1">
-              <p class="text-sm font-bold text-black">Correo electrónico</p>
-              <p class="text-gray-500 text-sm truncate">{{ usuario.email || 'armando.delgado1@ukuepa.com' }}</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-4 border-b border-gray-100 pb-5">
-            <div class="h-10 w-10 rounded-full bg-gray-50 flex items-center justify-center shrink-0 border border-gray-100">
-              <ion-icon [icon]="iconGift" class="text-gray-600 text-lg"></ion-icon>
-            </div>
-            <div class="flex-1">
-              <p class="text-sm font-bold text-black">Fecha de nacimiento</p>
-              <p class="text-gray-500 text-sm">{{ usuario.fechaNacimientoFormateada || 'No registrada' }}</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-4 border-b border-gray-100 pb-5">
-            <div class="h-10 w-10 rounded-full bg-gray-50 flex items-center justify-center shrink-0 border border-gray-100">
-              <ion-icon [icon]="iconPerson" class="text-gray-600 text-lg"></ion-icon>
-            </div>
-            <div class="flex-1">
-              <p class="text-sm font-bold text-black">Nombre</p>
-              <p *ngIf="!editando" class="text-gray-500 text-sm">{{ usuario.nombre }} {{ usuario.apellido }}</p>
-              <div *ngIf="editando" class="flex gap-2 mt-2">
-                 <input [(ngModel)]="usuario.nombre" placeholder="Nombre" class="bg-white border border-gray-200 w-full px-4 py-3 rounded-xl text-sm font-bold outline-none focus:border-black transition-colors shadow-sm">
-                 <input [(ngModel)]="usuario.apellido" placeholder="Apellido" class="bg-white border border-gray-200 w-full px-4 py-3 rounded-xl text-sm font-bold outline-none focus:border-black transition-colors shadow-sm">
-              </div>
-            </div>
-          </div>
-        </div>
+    <!-- ============================================== -->
+    <!-- SKELETON DE CARGA                              -->
+    <!-- ============================================== -->
+    <div *ngIf="cargando" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+      <div class="lg:col-span-5 bg-white/85 rounded-[28px] p-8 flex flex-col items-center space-y-4">
+        <div class="h-28 w-28 rounded-full bg-slate-200/70"></div>
+        <div class="h-6 w-44 rounded-full bg-slate-200/70"></div>
+        <div class="h-4 w-32 rounded-full bg-slate-100"></div>
       </div>
-
-      <div>
-        <h3 class="font-black text-xl tracking-tight text-black mb-6">Información Física</h3>
-        <div class="bg-gray-50 rounded-3xl border border-gray-200 shadow-sm p-2 mb-8">
-          
-          <div class="flex items-center p-4 border-b border-gray-200/60">
-            <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center mr-4 shadow-sm border border-gray-100">
-              <ion-icon [icon]="iconScale" class="text-gray-600 text-lg"></ion-icon>
-            </div>
-            <div class="flex-1">
-              <p class="font-bold text-sm text-black mb-1">Peso Actual</p>
-              <div *ngIf="!editando">
-                <span class="text-gray-500 text-sm font-medium">{{ usuario.peso }} kg</span>
-              </div>
-              <div *ngIf="editando">
-                <input type="number" [(ngModel)]="usuario.peso" class="bg-white text-black border border-gray-200 w-24 px-3 py-2 rounded-lg text-sm font-bold outline-none focus:border-black transition-colors shadow-sm">
-              </div>
-            </div>
-          </div>
-
-          <div class="flex items-center p-4 border-b border-gray-200/60">
-            <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center mr-4 shadow-sm border border-gray-100">
-              <ion-icon [icon]="iconBody" class="text-gray-600 text-lg"></ion-icon>
-            </div>
-            <div class="flex-1">
-              <p class="font-bold text-sm text-black mb-1">Estatura</p>
-              <div *ngIf="!editando">
-                <span class="text-gray-500 text-sm font-medium">{{ usuario.altura }} m</span>
-              </div>
-              <div *ngIf="editando">
-                <input type="number" [(ngModel)]="usuario.altura" class="bg-white text-black border border-gray-200 w-24 px-3 py-2 rounded-lg text-sm font-bold outline-none focus:border-black transition-colors shadow-sm">
-              </div>
-            </div>
-          </div>
-
-          <div class="flex items-center p-4">
-            <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center mr-4 relative shadow-sm border border-gray-100">
-              <ion-icon [icon]="iconFitness" class="text-gray-600 text-lg"></ion-icon>
-              <div class="absolute top-0 right-0 h-3 w-3 rounded-full border-2 border-white" [ngClass]="imcColor"></div>
-            </div>
-            <div class="flex-1">
-              <p class="font-bold text-sm text-black mb-1">Índice de Masa Corporal</p>
-              <p class="text-gray-500 text-sm font-medium">{{ bmi }} <span class="font-bold ml-1" [ngClass]="imcTextColor">({{ imcEstado }})</span></p>
-            </div>
-          </div>
-
-        </div>
-
-        <button (click)="intentarCerrarSesion()" class="w-full bg-white text-gray-600 font-bold text-sm py-4 rounded-2xl active:scale-95 transition-transform flex items-center justify-center gap-2 border border-gray-200 hover:bg-gray-50 hover:text-black">
-           <ion-icon [icon]="iconLogOut" class="text-lg"></ion-icon> Cerrar Sesión
-        </button>
-
+      <div class="lg:col-span-7 space-y-5">
+        <div class="bg-white/85 rounded-[28px] p-6 h-56"></div>
+        <div class="bg-white/85 rounded-[28px] p-6 h-48"></div>
       </div>
     </div>
 
-    <!-- TAB: Preferencias -->
-    <div *ngIf="tabActual === 'preferencias'" class="px-6 animate-fade-in">
-      <h3 class="font-black text-xl tracking-tight text-black mb-1">Preferencias de perfil</h3>
-      <p class="text-gray-500 text-sm font-medium mb-8">Personaliza tu experiencia de entrenamiento</p>
+    <!-- ============================================== -->
+    <!-- CONTENIDO PRINCIPAL BENTO (5 + 7 COLS)         -->
+    <!-- ============================================== -->
+    <div *ngIf="!cargando" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-fade-in">
 
-      <div class="space-y-6">
-        
-        <div class="border-b border-gray-100 pb-5">
-          <p class="text-sm font-bold text-black mb-1">Objetivo actual</p>
-          
-          <div *ngIf="!editando">
-            <span class="inline-block bg-black text-white text-xs font-bold px-4 py-2 rounded-full mt-1">{{ usuario.objetivo }}</span>
-          </div>
-          
-          <div *ngIf="editando" class="mt-2">
-            <div (click)="abrirMenuOpciones('objetivo', 'Elige tu Objetivo', opcionesObjetivo)"
-                 class="relative w-full bg-white border border-gray-200 rounded-xl px-4 py-3.5 text-sm font-bold shadow-sm flex justify-between items-center active:scale-[0.98] transition-transform cursor-pointer hover:border-black">
-              <span class="text-black">{{ usuario.objetivo || 'Selecciona un objetivo' }}</span>
-              <ion-icon [icon]="iconChevronDown" class="text-gray-400 text-lg"></ion-icon>
+      <!-- ============================================== -->
+      <!-- COLUMNA IZQUIERDA (5 cols en desktop):         -->
+      <!-- Tarjeta de Identidad del Atleta                -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-5">
+
+        <div class="bento-card p-6 sm:p-8 relative overflow-hidden">
+          <!-- Franja superior sutil -->
+          <div class="absolute top-0 left-0 right-0 h-24 bg-gradient-to-r from-[#56a8fb]/15 via-[#2482f5]/10 to-[#1d7dfa]/15"></div>
+
+          <div class="relative flex flex-col items-center text-center pt-4">
+            
+            <!-- Avatar 3D -->
+            <div class="relative mb-4">
+              <div class="h-28 w-28 sm:h-32 sm:w-32 rounded-full bg-[#f6f8fb] p-1.5 ring-4 ring-white shadow-sm overflow-hidden">
+                <img [src]="usuario.avatar" class="h-full w-full rounded-full object-cover">
+              </div>
+
+              <button *ngIf="editando" 
+                      (click)="abrirModalFoto()" 
+                      title="Cambiar avatar"
+                      class="absolute bottom-1 right-1 h-9 w-9 sky-pill text-white rounded-full border-2 border-white shadow-sm flex items-center justify-center cursor-pointer active:scale-90 transition-transform">
+                <ion-icon [icon]="iconCamera" class="text-base"></ion-icon>
+              </button>
+
+              <div *ngIf="!editando" 
+                   class="absolute bottom-1 right-1 h-7 w-7 bg-emerald-500 text-white rounded-full border-2 border-white shadow-2xs flex items-center justify-center">
+                <ion-icon [icon]="iconCheckmark" class="text-sm font-bold"></ion-icon>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <div class="border-b border-gray-100 pb-5">
-          <p class="text-sm font-bold text-black mb-1">Nivel de experiencia</p>
-          
-          <div *ngIf="!editando">
-            <p class="text-gray-500 text-sm font-medium mt-1">{{ usuario.experiencia }}</p>
-          </div>
+            <!-- Objetivo destacado como badge -->
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-[#1d7dfa] text-[11px] font-semibold mb-2">
+              {{ usuario.objetivo }}
+            </span>
 
-          <div *ngIf="editando" class="mt-2">
-            <div (click)="abrirMenuOpciones('experiencia', 'Nivel de Experiencia', opcionesExperiencia)"
-                 class="relative w-full bg-white border border-gray-200 rounded-xl px-4 py-3.5 text-sm font-bold shadow-sm flex justify-between items-center active:scale-[0.98] transition-transform cursor-pointer hover:border-black">
-              <span class="text-black">{{ usuario.experiencia || 'Selecciona tu nivel' }}</span>
-              <ion-icon [icon]="iconChevronDown" class="text-gray-400 text-lg"></ion-icon>
+            <h2 class="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight leading-snug">
+              {{ usuario.nombre }} {{ usuario.apellido }}
+            </h2>
+
+            <!-- Edad y antigüedad -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-2.5 text-xs text-slate-500 font-medium">
+              <span *ngIf="usuario.edad > 0" class="inline-flex items-center gap-1 bg-[#f6f8fb] px-3 py-1 rounded-full">
+                <ion-icon [icon]="iconHappy" class="text-slate-400"></ion-icon>
+                <span>{{ usuario.edad }} años</span>
+              </span>
+              <span class="inline-flex items-center gap-1 bg-[#f6f8fb] px-3 py-1 rounded-full">
+                <ion-icon [icon]="iconCalendar" class="text-slate-400"></ion-icon>
+                <span>Desde {{ usuario.miembroDesde }}</span>
+              </span>
             </div>
+
+            <!-- Mini KPIs de Actividad -->
+            <div class="grid grid-cols-3 gap-2.5 w-full mt-6 pt-6 border-t border-slate-100">
+              <div class="bg-[#f6f8fb] rounded-2xl p-3 text-center">
+                <p class="text-base sm:text-lg font-bold text-slate-900">{{ usuario.rachaActual }}</p>
+                <p class="text-[10px] font-medium text-slate-400">Racha (días)</p>
+              </div>
+              <div class="bg-[#f6f8fb] rounded-2xl p-3 text-center">
+                <p class="text-base sm:text-lg font-bold text-[#1d7dfa]">{{ usuario.totalEntrenos }}</p>
+                <p class="text-[10px] font-medium text-slate-400">Sesiones</p>
+              </div>
+              <div class="bg-[#f6f8fb] rounded-2xl p-3 text-center">
+                <p class="text-base sm:text-lg font-bold text-slate-900">{{ usuario.xpTotal }}</p>
+                <p class="text-[10px] font-medium text-slate-400">Puntos XP</p>
+              </div>
+            </div>
+
+            <!-- Botón edición móvil -->
+            <div class="w-full mt-6 flex gap-2.5 sm:hidden">
+              <button *ngIf="editando"
+                      (click)="cancelarEdicion()"
+                      class="flex-1 bg-slate-100 text-slate-600 font-semibold text-xs py-3.5 rounded-full active:scale-95 transition-transform">
+                Cancelar
+              </button>
+              <button (click)="alternarEdicion()" 
+                      class="flex-1 font-semibold text-xs py-3.5 rounded-full active:scale-95 transition-all shadow-2xs flex items-center justify-center gap-1.5"
+                      [ngClass]="editando ? 'sky-pill text-white' : 'bg-slate-900 text-white'">
+                <ion-icon [icon]="editando ? iconCheckmark : iconCreate" class="text-base"></ion-icon>
+                <span>{{ editando ? 'Guardar cambios' : 'Editar perfil' }}</span>
+              </button>
+            </div>
+
           </div>
         </div>
 
-        <div class="flex justify-between items-center border-b border-gray-100 pb-5">
-          <div>
-            <p class="text-sm font-bold text-black mb-1">Notificaciones Push</p>
-            <p class="text-gray-500 text-xs font-medium">Recibe alertas de tus entrenamientos</p>
-          </div>
-          <div class="h-6 w-11 bg-black rounded-full relative cursor-pointer">
-            <div class="h-5 w-5 bg-white rounded-full absolute right-0.5 top-0.5 shadow-sm"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="mt-10">
-        <h3 class="font-bold text-red-600 text-sm mb-2 uppercase tracking-wide">Zona de Peligro</h3>
-        <div class="bg-red-50 border border-red-100 rounded-3xl p-6 text-center shadow-sm">
-          <p class="text-red-700 text-sm font-black mb-2 tracking-tight">Eliminar cuenta permanentemente</p>
-          <p class="text-red-600/70 text-xs mb-5 font-medium leading-relaxed">Una vez eliminada, no podrás recuperar tu cuenta ni tus datos registrados.</p>
-          <button class="w-full bg-[#d32f2f] text-white font-bold text-sm py-3.5 rounded-xl shadow-md active:scale-95 transition-transform hover:bg-red-800">
-            Eliminar cuenta
+        <!-- Sesión en desktop -->
+        <div class="hidden lg:block bento-card p-5">
+          <button (click)="intentarCerrarSesion()" 
+                  class="w-full bg-[#f6f8fb] hover:bg-slate-200/70 text-slate-700 font-semibold text-xs py-3.5 px-4 rounded-2xl transition-colors flex items-center justify-between">
+            <span class="flex items-center gap-2.5">
+              <ion-icon [icon]="iconLogOut" class="text-base text-slate-500"></ion-icon>
+              <span>Cerrar sesión</span>
+            </span>
+            <ion-icon [icon]="iconChevronForward" class="text-slate-400"></ion-icon>
           </button>
         </div>
-      </div>
-    </div>
 
-    <!-- TAB: Actividad -->
-    <div *ngIf="tabActual === 'actividad'" class="px-6 animate-fade-in">
-       <h3 class="font-black text-xl tracking-tight text-black mb-4">Estadísticas de Racha</h3>
-      
-       <div class="grid grid-cols-2 gap-4 mb-10">
-         <div class="border border-gray-200 rounded-3xl p-5 shadow-sm bg-white">
-           <div class="h-12 w-12 rounded-full bg-orange-50 flex items-center justify-center mb-3 border border-orange-100">
-              <ion-icon [icon]="iconFlame" class="text-[#f57c00] text-2xl"></ion-icon>
-           </div>
-           <p class="text-gray-500 text-xs font-bold uppercase tracking-wide mb-1">Racha Actual</p>
-           <p class="font-black text-3xl text-black tracking-tight">{{ usuario.rachaActual }} <span class="text-sm font-bold text-gray-400">días</span></p>
-         </div>
-         
-         <div class="border border-gray-200 rounded-3xl p-5 shadow-sm bg-white">
-           <div class="h-12 w-12 rounded-full bg-gray-50 flex items-center justify-center mb-3 border border-gray-100">
-              <ion-icon [icon]="iconBarbell" class="text-black text-2xl"></ion-icon>
-           </div>
-           <p class="text-gray-500 text-xs font-bold uppercase tracking-wide mb-1">Entrenos</p>
-           <p class="font-black text-3xl text-black tracking-tight">{{ usuario.totalEntrenos }} <span class="text-sm font-bold text-gray-400">total</span></p>
-         </div>
-       </div>
+      </div>
+
+      <!-- ============================================== -->
+      <!-- COLUMNA DERECHA (7 cols en desktop):           -->
+      <!-- Datos Personales, Antropometría y Onboarding   -->
+      <!-- ============================================== -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Píldoras de Navegación -->
+        <div class="inline-flex bg-white/85 backdrop-blur-md p-1.5 rounded-full border border-white shadow-2xs">
+          <button (click)="tabActual = 'personal'" 
+                  class="px-5 py-2 rounded-full text-xs font-semibold transition-all"
+                  [ngClass]="tabActual === 'personal' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+            Datos y Físico
+          </button>
+          <button (click)="tabActual = 'preferencias'" 
+                  class="px-5 py-2 rounded-full text-xs font-semibold transition-all"
+                  [ngClass]="tabActual === 'preferencias' ? 'sky-pill text-white shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+            Preferencias
+          </button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- VISTA 1: DATOS PERSONALES E INFORMACIÓN FÍSICA -->
+        <!-- ============================================== -->
+        <div *ngIf="tabActual === 'personal'" class="space-y-6 animate-fade-in">
+
+          <!-- Tarjeta 1: Biografía y Datos de Cuenta -->
+          <div class="bento-card p-6 space-y-5">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Información personal</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Datos generales vinculados a tu perfil</p>
+            </div>
+
+            <!-- Nombre y Apellido -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs font-semibold text-slate-700 mb-1.5 block">Nombre</label>
+                <p *ngIf="!editando" class="bg-[#f6f8fb] rounded-2xl px-4 py-3 text-sm font-medium text-slate-800">
+                  {{ usuario.nombre || 'No especificado' }}
+                </p>
+                <input *ngIf="editando" 
+                       type="text" 
+                       [(ngModel)]="usuario.nombre" 
+                       placeholder="Tu nombre"
+                       class="w-full bg-[#f6f8fb] focus:bg-white border border-slate-200/80 focus:border-[#1d7dfa] rounded-2xl px-4 py-3 text-sm font-medium text-slate-900 outline-none transition-all">
+              </div>
+
+              <div>
+                <label class="text-xs font-semibold text-slate-700 mb-1.5 block">Apellido</label>
+                <p *ngIf="!editando" class="bg-[#f6f8fb] rounded-2xl px-4 py-3 text-sm font-medium text-slate-800">
+                  {{ usuario.apellido || '—' }}
+                </p>
+                <input *ngIf="editando" 
+                       type="text" 
+                       [(ngModel)]="usuario.apellido" 
+                       placeholder="Tu apellido"
+                       class="w-full bg-[#f6f8fb] focus:bg-white border border-slate-200/80 focus:border-[#1d7dfa] rounded-2xl px-4 py-3 text-sm font-medium text-slate-900 outline-none transition-all">
+              </div>
+            </div>
+
+            <!-- Biografía -->
+            <div>
+              <label class="text-xs font-semibold text-slate-700 mb-1.5 block">Biografía o meta personal</label>
+              <div *ngIf="!editando" class="bg-[#f6f8fb] rounded-2xl px-4 py-3.5 text-sm text-slate-600 leading-relaxed">
+                {{ usuario.bio || 'Aún no has agregado una descripción sobre tus metas de entrenamiento.' }}
+              </div>
+              <textarea *ngIf="editando" 
+                        [(ngModel)]="usuario.bio" 
+                        rows="3" 
+                        placeholder="Cuéntale a tu entrenador y equipo qué objetivo buscas..."
+                        class="w-full bg-[#f6f8fb] focus:bg-white border border-slate-200/80 focus:border-[#1d7dfa] rounded-2xl px-4 py-3 text-sm text-slate-900 outline-none transition-all resize-none"></textarea>
+            </div>
+
+            <!-- Correo y Fecha de Nacimiento -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-3 bg-[#f8fafc] rounded-2xl p-3.5 border border-slate-100">
+                <div class="h-9 w-9 rounded-full bg-blue-50 text-[#1d7dfa] flex items-center justify-center shrink-0">
+                  <ion-icon [icon]="iconMail" class="text-base"></ion-icon>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-[11px] font-medium text-slate-400">Correo electrónico</p>
+                  <p class="text-xs font-semibold text-slate-900 truncate">{{ usuario.email || 'No registrado' }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 bg-[#f8fafc] rounded-2xl p-3.5 border border-slate-100">
+                <div class="h-9 w-9 rounded-full bg-blue-50 text-[#1d7dfa] flex items-center justify-center shrink-0">
+                  <ion-icon [icon]="iconGift" class="text-base"></ion-icon>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-[11px] font-medium text-slate-400">Fecha de nacimiento</p>
+                  <p class="text-xs font-semibold text-slate-900 truncate">{{ usuario.fechaNacimientoFormateada || 'No registrada' }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjeta 2: Datos Físicos del Onboarding (Peso, Estatura, IMC) -->
+          <div class="bento-card p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Composición corporal</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Parámetros registrados en tu evaluación inicial</p>
+              </div>
+              <span *ngIf="usuario.genero" class="px-3 py-1 rounded-full bg-[#f6f8fb] text-slate-600 text-xs font-semibold capitalize">
+                {{ usuario.genero }}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              
+              <!-- Peso -->
+              <div class="bg-[#f8fafc] rounded-2xl p-4 border border-slate-100">
+                <div class="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-2">
+                  <ion-icon [icon]="iconScale" class="text-[#1d7dfa] text-base"></ion-icon>
+                  <span>Peso actual</span>
+                </div>
+                <p *ngIf="!editando" class="text-xl font-bold text-slate-900">
+                  {{ usuario.peso || 0 }} <span class="text-xs font-medium text-slate-400">kg</span>
+                </p>
+                <input *ngIf="editando" 
+                       type="number" 
+                       inputmode="decimal"
+                       [(ngModel)]="usuario.peso" 
+                       placeholder="70"
+                       class="w-full bg-white border border-slate-200 focus:border-[#1d7dfa] rounded-xl px-3 py-2 text-sm font-bold text-slate-900 outline-none">
+              </div>
+
+              <!-- Estatura -->
+              <div class="bg-[#f8fafc] rounded-2xl p-4 border border-slate-100">
+                <div class="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-2">
+                  <ion-icon [icon]="iconBody" class="text-[#1d7dfa] text-base"></ion-icon>
+                  <span>Estatura</span>
+                </div>
+                <p *ngIf="!editando" class="text-xl font-bold text-slate-900">
+                  {{ alturaFormateada }} <span class="text-xs font-medium text-slate-400">m</span>
+                </p>
+                <input *ngIf="editando" 
+                       type="number" 
+                       step="0.01"
+                       inputmode="decimal"
+                       [(ngModel)]="usuario.altura" 
+                       placeholder="1.75"
+                       class="w-full bg-white border border-slate-200 focus:border-[#1d7dfa] rounded-xl px-3 py-2 text-sm font-bold text-slate-900 outline-none">
+              </div>
+
+              <!-- IMC Calculado -->
+              <div class="bg-[#f8fafc] rounded-2xl p-4 border border-slate-100">
+                <div class="flex items-center gap-2 text-slate-500 text-xs font-semibold mb-2">
+                  <ion-icon [icon]="iconFitness" class="text-[#1d7dfa] text-base"></ion-icon>
+                  <span>IMC</span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <p class="text-xl font-bold text-slate-900">{{ bmi }}</p>
+                  <span class="text-[11px] font-semibold" [ngClass]="imcTextColor">{{ imcEstado }}</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Botón cerrar sesión en móvil -->
+          <div class="lg:hidden">
+            <button (click)="intentarCerrarSesion()" 
+                    class="w-full bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs py-4 rounded-2xl border border-white shadow-2xs active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+              <ion-icon [icon]="iconLogOut" class="text-base"></ion-icon>
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- ============================================== -->
+        <!-- VISTA 2: PREFERENCIAS DE ONBOARDING Y CUENTA   -->
+        <!-- ============================================== -->
+        <div *ngIf="tabActual === 'preferencias'" class="space-y-6 animate-fade-in">
+
+          <div class="bento-card p-6 space-y-5">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Preferencias de entrenamiento</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Configuración capturada en tu perfil deportivo</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Objetivo -->
+              <div>
+                <label class="text-xs font-semibold text-slate-700 mb-1.5 block">Objetivo principal</label>
+                <div *ngIf="!editando" class="bg-[#f6f8fb] rounded-2xl px-4 py-3 text-sm font-semibold text-[#1d7dfa]">
+                  {{ usuario.objetivo }}
+                </div>
+                <button *ngIf="editando"
+                        type="button"
+                        (click)="abrirMenuOpciones('objetivo', 'Elige tu objetivo', opcionesObjetivo)"
+                        class="w-full bg-[#f6f8fb] border border-slate-200/80 hover:border-[#1d7dfa] rounded-2xl px-4 py-3 text-sm font-semibold text-slate-900 flex justify-between items-center transition-all">
+                  <span>{{ usuario.objetivo || 'Seleccionar objetivo' }}</span>
+                  <ion-icon [icon]="iconChevronDown" class="text-slate-400 text-base"></ion-icon>
+                </button>
+              </div>
+
+              <!-- Nivel de experiencia -->
+              <div>
+                <label class="text-xs font-semibold text-slate-700 mb-1.5 block">Nivel de experiencia</label>
+                <div *ngIf="!editando" class="bg-[#f6f8fb] rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800">
+                  {{ usuario.experiencia }}
+                </div>
+                <button *ngIf="editando"
+                        type="button"
+                        (click)="abrirMenuOpciones('experiencia', 'Nivel de experiencia', opcionesExperiencia)"
+                        class="w-full bg-[#f6f8fb] border border-slate-200/80 hover:border-[#1d7dfa] rounded-2xl px-4 py-3 text-sm font-semibold text-slate-900 flex justify-between items-center transition-all">
+                  <span>{{ usuario.experiencia || 'Seleccionar nivel' }}</span>
+                  <ion-icon [icon]="iconChevronDown" class="text-slate-400 text-base"></ion-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- Lesiones o notas médicas del Onboarding -->
+            <div>
+              <label class="text-xs font-semibold text-slate-700 mb-1.5 block">Lesiones o consideraciones físicas</label>
+              <div *ngIf="!editando" class="bg-[#f6f8fb] rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-600">
+                {{ usuario.lesiones || 'Ninguna lesión reportada' }}
+              </div>
+              <input *ngIf="editando" 
+                     type="text" 
+                     [(ngModel)]="usuario.lesiones" 
+                     placeholder="Ej. Molestia leve en hombro derecho (o dejar vacío)"
+                     class="w-full bg-[#f6f8fb] focus:bg-white border border-slate-200/80 focus:border-[#1d7dfa] rounded-2xl px-4 py-3 text-sm text-slate-900 outline-none transition-all">
+            </div>
+
+            <!-- Switch Notificaciones funcional -->
+            <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+              <div>
+                <p class="text-sm font-semibold text-slate-900">Recordatorios de entrenamiento</p>
+                <p class="text-xs text-slate-400 mt-0.5">Notificaciones de nuevas rutinas y mensajes del coach</p>
+              </div>
+              <button type="button"
+                      (click)="toggleNotificaciones()"
+                      class="h-7 w-12 rounded-full transition-colors relative p-0.5"
+                      [ngClass]="usuario.notificaciones ? 'sky-pill' : 'bg-slate-200'">
+                <span class="block h-6 w-6 rounded-full bg-white shadow-xs transition-transform"
+                      [ngClass]="usuario.notificaciones ? 'translate-x-5' : 'translate-x-0'"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Eliminación de cuenta -->
+          <div class="bento-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-900">Eliminar cuenta</h3>
+              <p class="text-xs text-slate-400 mt-0.5">Esta acción eliminará permanentemente tus registros y progreso.</p>
+            </div>
+            <button type="button"
+                    (click)="confirmarEliminarCuenta()"
+                    class="shrink-0 px-5 py-2.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs transition-colors active:scale-95">
+              Solicitar baja
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
     </div>
 
   </div>
 </ion-content>
 
-<!-- Modal Avatares -->
-<ion-modal [isOpen]="mostrarModalAvatares" (didDismiss)="mostrarModalAvatares = false" [initialBreakpoint]="0.6" [breakpoints]="[0, 0.6, 0.8]" class="avatar-modal">
+<!-- ============================================== -->
+<!-- MODAL: SELECTOR DE AVATARES 3D                 -->
+<!-- ============================================== -->
+<ion-modal [isOpen]="mostrarModalAvatares" 
+           (didDismiss)="mostrarModalAvatares = false" 
+           [initialBreakpoint]="0.62" 
+           [breakpoints]="[0, 0.62, 0.82]" 
+           handleBehavior="cycle">
   <ng-template>
     <ion-content style="--background: #ffffff;">
-      <div class="p-6 pt-8">
-        <div class="text-center mb-8">
-          <h2 class="text-2xl font-black text-black tracking-tight">Cambia tu estilo</h2>
-          <p class="text-gray-500 text-sm font-medium mt-1">Selecciona tu nuevo avatar 3D</p>
+      <div class="max-w-lg mx-auto px-6 pt-7 pb-10 poppins-font">
+        <div class="text-center mb-6">
+          <h2 class="text-lg font-semibold text-slate-900 tracking-tight">Selecciona tu avatar</h2>
+          <p class="text-slate-400 text-xs mt-0.5">Elige la imagen visible para tu entrenador y equipo</p>
         </div>
-        <div class="grid grid-cols-3 gap-5 px-2 pb-10">
-          <div *ngFor="let avatar of avataresDisponibles" (click)="seleccionarAvatar(avatar)" class="relative cursor-pointer transition-transform active:scale-95">
-            <div class="rounded-full p-1.5 transition-all duration-300 border-2" [ngClass]="usuario.avatar === avatar ? 'border-black shadow-md scale-105 bg-gray-50' : 'border-transparent bg-transparent opacity-70 hover:opacity-100'">
-              <img [src]="avatar" class="w-full aspect-square rounded-full object-cover bg-gray-100 border border-gray-200 mix-blend-multiply">
+
+        <div class="grid grid-cols-3 gap-4 px-2 pb-8">
+          <div *ngFor="let avatar of avataresDisponibles" 
+               (click)="seleccionarAvatar(avatar)" 
+               class="relative cursor-pointer transition-transform active:scale-95">
+            <div class="rounded-full p-1.5 transition-all duration-200 border-2" 
+                 [ngClass]="usuario.avatar === avatar ? 'border-[#1d7dfa] shadow-sm scale-105 bg-blue-50/40' : 'border-transparent opacity-75 hover:opacity-100'">
+              <img [src]="avatar" class="w-full aspect-square rounded-full object-cover bg-[#f6f8fb]">
             </div>
-            <div *ngIf="usuario.avatar === avatar" class="absolute -bottom-1 -right-1 bg-black rounded-full p-0.5 shadow-md animate-fade-in z-10 border-2 border-white">
-              <ion-icon [icon]="iconCheckmarkOutline" class="text-white text-lg block font-bold"></ion-icon>
+            <div *ngIf="usuario.avatar === avatar" 
+                 class="absolute bottom-0 right-0 h-6 w-6 sky-pill rounded-full flex items-center justify-center border-2 border-white shadow-2xs">
+              <ion-icon [icon]="iconCheckmark" class="text-white text-xs font-bold"></ion-icon>
             </div>
           </div>
         </div>
@@ -275,27 +459,32 @@
   </ng-template>
 </ion-modal>
 
-<!-- Modal Selector de Opciones -->
-<ion-modal [isOpen]="modalMenuAbierto" (didDismiss)="modalMenuAbierto = false" [initialBreakpoint]="0.5" [breakpoints]="[0, 0.5, 0.75]">
+<!-- ============================================== -->
+<!-- MODAL: SELECTOR DE OPCIONES (OBJETIVO / NIVEL) -->
+<!-- ============================================== -->
+<ion-modal [isOpen]="modalMenuAbierto" 
+           (didDismiss)="modalMenuAbierto = false" 
+           [initialBreakpoint]="0.52" 
+           [breakpoints]="[0, 0.52, 0.75]"
+           handleBehavior="cycle">
   <ng-template>
     <ion-content style="--background: #ffffff;">
-      <div class="px-6 pt-8 pb-10">
-        <h3 class="text-2xl font-black text-gray-900 mb-6 tracking-tight">{{ menuTitulo }}</h3>
+      <div class="max-w-lg mx-auto px-6 pt-7 pb-10 poppins-font">
+        <h3 class="text-lg font-semibold text-slate-900 mb-5 tracking-tight">{{ menuTitulo }}</h3>
         
-        <div class="space-y-3">
+        <div class="space-y-2.5">
           <button *ngFor="let opt of menuOpciones"
                   (click)="seleccionarOpcion(opt.value)"
-                  class="w-full flex items-center justify-between p-4 rounded-2xl border transition-all active:scale-[0.98]"
-                  [ngClass]="usuario[menuCampoTarget] === opt.value ? 'bg-gray-50 border-black shadow-sm' : 'bg-white border-gray-200 hover:border-gray-300'">
-            
-            <span class="font-bold text-sm" [ngClass]="usuario[menuCampoTarget] === opt.value ? 'text-black' : 'text-gray-600'">
+                  class="w-full flex items-center justify-between p-4 rounded-2xl border transition-all active:scale-[0.99]"
+                  [ngClass]="usuario[menuCampoTarget] === opt.value ? 'bg-blue-50/60 border-[#1d7dfa]' : 'bg-[#f8fafc] border-transparent hover:border-slate-200'">
+            <span class="font-semibold text-sm" 
+                  [ngClass]="usuario[menuCampoTarget] === opt.value ? 'text-[#1d7dfa]' : 'text-slate-700'">
               {{ opt.label }}
             </span>
-            
-            <div *ngIf="usuario[menuCampoTarget] === opt.value" class="h-6 w-6 bg-black rounded-full flex items-center justify-center animate-fade-in">
-               <ion-icon [icon]="iconCheckmark" class="text-white text-sm"></ion-icon>
+            <div *ngIf="usuario[menuCampoTarget] === opt.value" 
+                 class="h-6 w-6 sky-pill rounded-full flex items-center justify-center">
+              <ion-icon [icon]="iconCheckmark" class="text-white text-xs"></ion-icon>
             </div>
-
           </button>
         </div>
       </div>
@@ -303,28 +492,31 @@
   </ng-template>
 </ion-modal>
 
-<!-- Modal Alerta Cambios Sin Guardar -->
+<!-- ============================================== -->
+<!-- MODAL: ALERTA CAMBIOS SIN GUARDAR              -->
+<!-- ============================================== -->
 <ion-modal [isOpen]="modalAlertaAbierto" class="custom-alert-modal" (didDismiss)="modalAlertaAbierto = false">
   <ng-template>
-    <div class="flex items-center justify-center h-full px-4">
-      <div class="bg-white rounded-[2rem] p-6 w-full max-w-sm shadow-2xl text-center border border-gray-100">
+    <div class="flex items-center justify-center h-full px-4 poppins-font">
+      <div class="bg-white rounded-[28px] p-6 w-full max-w-sm shadow-xl text-center border border-slate-100">
         
-        <div class="h-16 w-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-100">
-          <ion-icon [icon]="iconWarning" class="text-red-500 text-3xl"></ion-icon>
+        <div class="h-14 w-14 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-amber-500">
+          <ion-icon [icon]="iconWarning" class="text-2xl"></ion-icon>
         </div>
         
-        <h3 class="text-xl font-black text-gray-900 mb-2 tracking-tight">Cambios sin guardar</h3>
-        <p class="text-gray-500 text-sm font-medium mb-8 leading-relaxed">
-          Si continúas, perderás todas las modificaciones que hiciste en tu perfil. ¿Estás seguro?
+        <h3 class="text-lg font-semibold text-slate-900 mb-1.5 tracking-tight">Cambios sin guardar</h3>
+        <p class="text-slate-500 text-xs mb-6 leading-relaxed">
+          Si sales ahora, se descartarán las modificaciones realizadas en tu perfil.
         </p>
         
-        <div class="flex flex-col gap-3">
-          <button (click)="confirmarSalida()" class="w-full bg-[#d32f2f] text-white font-bold py-4 rounded-xl text-sm shadow-md hover:bg-red-800 transition-colors active:scale-95">
-            Descartar cambios y Salir
-          </button>
-          
-          <button (click)="cancelarSalida()" class="w-full bg-gray-100 text-gray-800 font-bold py-4 rounded-xl text-sm hover:bg-gray-200 transition-colors active:scale-95">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button (click)="cancelarSalida()" 
+                  class="w-full bg-slate-100 text-slate-700 font-semibold py-3 rounded-full text-xs hover:bg-slate-200 transition-colors">
             Seguir editando
+          </button>
+          <button (click)="confirmarSalida()" 
+                  class="w-full bg-rose-600 text-white font-semibold py-3 rounded-full text-xs hover:bg-rose-700 transition-colors">
+            Descartar
           </button>
         </div>
 
@@ -332,21 +524,3 @@
     </div>
   </ng-template>
 </ion-modal>
-
-<style>
-  .scrollbar-hide::-webkit-scrollbar { display: none; }
-  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-
-  ion-modal.custom-alert-modal {
-    --width: 90%;
-    --max-width: 400px;
-    --height: auto;
-    --border-radius: 2rem;
-    --box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    --background: transparent;
-  }
-  ion-modal.custom-alert-modal::part(content) {
-    background: transparent;
-    box-shadow: none;
-  }
-</style>

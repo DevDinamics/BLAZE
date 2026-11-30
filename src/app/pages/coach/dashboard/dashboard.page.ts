@@ -20,7 +20,7 @@ import {
 
 import {
   Firestore, collection, query, where, onSnapshot,
-  doc, updateDoc, increment, orderBy, writeBatch, Unsubscribe
+  doc, updateDoc, increment, orderBy, writeBatch, getDocs, Unsubscribe
 } from '@angular/fire/firestore';
 
 @Component({
@@ -54,6 +54,9 @@ export class CoachDashboardPage implements OnInit, OnDestroy {
   todosLosAlumnos: any[] = [];
   alumnosTop: any[] = [];
   alumnosEnRiesgo: any[] = [];
+
+  // Candado anti doble-clic en botones de Aprobar/Rechazar
+  procesandoIds = new Set<string>();
 
   private authSub?: Subscription;
   private suscripcionSolicitudes?: Unsubscribe;
@@ -118,6 +121,16 @@ export class CoachDashboardPage implements OnInit, OnDestroy {
     if (this.intervaloTiempo) clearInterval(this.intervaloTiempo);
   }
 
+  private obtenerClaveDia(fechaFirestore: any): string {
+    const fecha: Date = fechaFirestore?.toDate
+      ? fechaFirestore.toDate()
+      : (fechaFirestore ? new Date(fechaFirestore) : new Date());
+    const y = fecha.getFullYear();
+    const m = String(fecha.getMonth() + 1).padStart(2, '0');
+    const d = String(fecha.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
   cargarPerfilCoach() {
     if (!this.uidCoach) return;
     const coachRef = doc(this.firestore, 'usuarios', this.uidCoach);
@@ -149,9 +162,25 @@ export class CoachDashboardPage implements OnInit, OnDestroy {
       q,
       (snapshot) => {
         this.ngZone.run(() => {
-          this.pendientes = snapshot.docs.map(d => {
+          const vistosPorAlumnoYDia = new Set<string>();
+          const unicas: any[] = [];
+          const duplicadosIds: string[] = [];
+
+          snapshot.docs.forEach(d => {
             const data = d.data();
-            return {
+            const alumnoId = data['alumnoId'] || '';
+            const diaClave = this.obtenerClaveDia(data['fecha']);
+            const llaveUnica = `${alumnoId}_${diaClave}`;
+
+            // Si ya existe una solicitud de este alumno en el mismo día, descartamos las extras
+            if (alumnoId && vistosPorAlumnoYDia.has(llaveUnica)) {
+              duplicadosIds.push(d.id);
+              return;
+            }
+
+            if (alumnoId) vistosPorAlumnoYDia.add(llaveUnica);
+
+            unicas.push({
               ...data,
               id: d.id,
               usuario: data['nombreAlumno'] || 'Alumno',
@@ -160,16 +189,37 @@ export class CoachDashboardPage implements OnInit, OnDestroy {
               fechaRaw: data['fecha'],
               fecha: this.calcularTiempoTranscurrido(data['fecha']),
               xpReclamada: data['xpReclamada'] || 500,
-              alumnoId: data['alumnoId']
-            };
+              alumnoId,
+              duplicadosDelDia: [] as string[]
+            });
           });
+
+          // Asociamos IDs duplicados a su solicitud principal para limpiarlos al aprobar/rechazar
+          if (duplicadosIds.length > 0) {
+            this.limpiarDuplicadosSilenciosamente(duplicadosIds);
+          }
+
+          this.pendientes = unicas;
         });
       },
       (err) => console.error('Error en solicitudes_aprobacion:', err)
     );
   }
 
-  // Escucha conversaciones donde participa el coach para mostrar badge y último mensaje
+  private async limpiarDuplicadosSilenciosamente(ids: string[]) {
+    try {
+      const batch = writeBatch(this.firestore);
+      ids.forEach(id => {
+        batch.update(doc(this.firestore, 'solicitudes_aprobacion', id), {
+          estado: 'duplicado_ignorado'
+        });
+      });
+      await batch.commit();
+    } catch (e) {
+      console.error('Error limpiando duplicados:', e);
+    }
+  }
+
   escucharChatsCoach() {
     if (!this.uidCoach) return;
     const q = query(
@@ -244,16 +294,32 @@ export class CoachDashboardPage implements OnInit, OnDestroy {
   }
 
   async autorizar(item: any) {
-    if (!item?.alumnoId || !item?.id) {
-      this.mostrarToast('Solicitud incompleta', 'warning');
-      return;
-    }
+    if (!item?.alumnoId || !item?.id || this.procesandoIds.has(item.id)) return;
+    this.procesandoIds.add(item.id);
 
     try {
+      // Validación antitrampa: Verificar si este alumno ya recibió una aprobación hoy
+      const qAprobadasHoy = query(
+        collection(this.firestore, 'solicitudes_aprobacion'),
+        where('coachId', '==', this.uidCoach),
+        where('alumnoId', '==', item.alumnoId),
+        where('estado', '==', 'aprobado')
+      );
+      const snapAprobadas = await getDocs(qAprobadasHoy);
+      const diaSolicitud = this.obtenerClaveDia(item.fechaRaw);
+      const yaAprobadoHoy = snapAprobadas.docs.some(d => this.obtenerClaveDia(d.data()['fecha']) === diaSolicitud);
+
+      const solicitudRef = doc(this.firestore, 'solicitudes_aprobacion', item.id);
+
+      if (yaAprobadoHoy) {
+        await updateDoc(solicitudRef, { estado: 'duplicado_ignorado' });
+        this.mostrarToast(`${item.usuario} ya recibió sus XP correspondientes a hoy`, 'warning');
+        return;
+      }
+
       const batch = writeBatch(this.firestore);
       const alumnoRef = doc(this.firestore, 'usuarios', item.alumnoId);
-      const solicitudRef = doc(this.firestore, 'solicitudes_aprobacion', item.id);
-      const xp = item.xpReclamada || 500;
+      const xp = Math.min(1000, Math.max(0, Number(item.xpReclamada) || 500));
 
       batch.update(alumnoRef, {
         xpTotal: increment(xp),
@@ -266,10 +332,15 @@ export class CoachDashboardPage implements OnInit, OnDestroy {
     } catch (e) {
       console.error('Error al autorizar:', e);
       this.mostrarToast('Error al aprobar', 'danger');
+    } finally {
+      this.procesandoIds.delete(item.id);
     }
   }
 
   async rechazar(item: any) {
+    if (!item?.id || this.procesandoIds.has(item.id)) return;
+    this.procesandoIds.add(item.id);
+
     try {
       const solicitudRef = doc(this.firestore, 'solicitudes_aprobacion', item.id);
       await updateDoc(solicitudRef, { estado: 'rechazado' });
@@ -277,6 +348,8 @@ export class CoachDashboardPage implements OnInit, OnDestroy {
     } catch (e) {
       console.error('Error al rechazar:', e);
       this.mostrarToast('Error al rechazar', 'danger');
+    } finally {
+      this.procesandoIds.delete(item.id);
     }
   }
 
@@ -355,7 +428,6 @@ export class CoachDashboardPage implements OnInit, OnDestroy {
   }
 
   abrirCentroMensajes() {
-    // Si hay un alumno con mensaje sin leer, abre directo su sala; si no, abre el primero o la lista de alumnos
     const conMensaje = this.todosLosAlumnos.find(a => a.tieneMensajesNuevos);
     if (conMensaje) {
       this.abrirChatConAlumno(conMensaje);
