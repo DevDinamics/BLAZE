@@ -60,10 +60,13 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
-    path: 'coach/crear-rutina',
-    loadComponent: () => import('./pages/coach/crear-rutina/crear-rutina.page').then( m => m.CrearRutinaPage),
-    canActivate: [authGuard]
-  },
+  path: 'crear-rutina',
+  loadComponent: () => import('./pages/coach/crear-rutina/crear-rutina.page').then(m => m.CrearRutinaPage)
+},
+{
+  path: 'crear-rutina/:id',
+  loadComponent: () => import('./pages/coach/crear-rutina/crear-rutina.page').then(m => m.CrearRutinaPage)
+},
   {
     path: 'coach/equipos',
     loadComponent: () => import('./pages/coach/equipos/equipos.page').then( m => m.EquiposPage),

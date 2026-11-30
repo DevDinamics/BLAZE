@@ -190,20 +190,21 @@ export class RutinasPage {
   }
 
   editarRutina() {
-    const id = this.rutinaSeleccionada?.id;
-    const esPlantilla = this.rutinaSeleccionada?.esPlantilla;
-    this.mostrarModalOpciones = false;
+  const id = this.rutinaSeleccionada?.id;
+  const esPlantilla = this.rutinaSeleccionada?.esPlantilla;
+  this.mostrarModalOpciones = false;
 
-    if (id) {
-      setTimeout(() => {
-        if (esPlantilla) {
-          this.navCtrl.navigateForward([`/coach/crear-rutina/${id}`], { queryParams: { modo: 'plantilla' } });
-        } else {
-          this.navCtrl.navigateForward([`/coach/crear-rutina/${id}`]);
+  if (id) {
+    setTimeout(() => {
+      this.navCtrl.navigateForward(['/coach/crear-rutina'], {
+        queryParams: {
+          id,
+          ...(esPlantilla ? { modo: 'plantilla' } : {})
         }
-      }, 300);
-    }
+      });
+    }, 250);
   }
+}
 
   async iniciarBorrado() {
     if (this.rutinaSeleccionada) {

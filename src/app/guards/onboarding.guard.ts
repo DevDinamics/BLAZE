@@ -1,8 +1,8 @@
 import { inject, EnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Auth, authState } from '@angular/fire/auth';
+import { Auth, authState, signOut } from '@angular/fire/auth';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
-import { switchMap, filter, take } from 'rxjs/operators';
+import { switchMap, filter, take, timeout, catchError } from 'rxjs/operators';
 import { from, of } from 'rxjs';
 
 export const onboardingGuard: CanActivateFn = (route, state) => {
@@ -14,31 +14,45 @@ export const onboardingGuard: CanActivateFn = (route, state) => {
   return authState(auth).pipe(
     filter(user => user !== undefined),
     take(1),
+    timeout(8000),
     switchMap(user => {
       if (!user) {
         return of(router.createUrlTree(['/login']));
       }
 
-      // ✅ runInInjectionContext garantiza que getDoc() se ejecute dentro
-      // del contexto de Angular — obligatorio en producción (Netlify/build).
-      // Sin esto, Firestore lanza "called outside injection context" y falla.
+      const esPasswordProvider = user.providerData.some(p => p.providerId === 'password');
+      if (esPasswordProvider && !user.emailVerified) {
+        return from(
+          runInInjectionContext(injector, async () => {
+            await signOut(auth);
+            return router.createUrlTree(['/login']);
+          })
+        );
+      }
+
       return from(
         runInInjectionContext(injector, async () => {
-          const docRef = doc(firestore, `usuarios/${user.uid}`);
-          const snapshot = await getDoc(docRef);
+          try {
+            const docRef = doc(firestore, `usuarios/${user.uid}`);
+            const snapshot = await getDoc(docRef);
 
-          if (!snapshot.exists()) return true;
+            if (!snapshot.exists()) return true;
 
-          const data = snapshot.data();
+            const data = snapshot.data();
 
-          if (data['onboardingComplete'] === true && data['rol'] !== 'pendiente') {
-            const ruta = data['rol'] === 'coach' ? '/coach/dashboard' : '/entreno';
-            return router.createUrlTree([ruta]);
+            if (data['onboardingComplete'] === true && data['rol'] && data['rol'] !== 'pendiente') {
+              const ruta = data['rol'] === 'coach' ? '/coach/dashboard' : '/entreno';
+              return router.createUrlTree([ruta]);
+            }
+
+            return true;
+          } catch (error) {
+            console.error('Error en onboardingGuard:', error);
+            return true;
           }
-
-          return true;
         })
       );
-    })
+    }),
+    catchError(() => of(router.createUrlTree(['/login'])))
   );
 };

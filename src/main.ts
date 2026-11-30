@@ -8,12 +8,17 @@ import { AppComponent } from './app/app.component';
 import { environment } from './environments/environment';
 
 // Importaciones de Firebase
-import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { provideFirebaseApp, initializeApp, getApp } from '@angular/fire/app';
 import { provideAuth, getAuth } from '@angular/fire/auth';
-import { provideFirestore, getFirestore } from '@angular/fire/firestore';
+import { 
+  provideFirestore, 
+  initializeFirestore, 
+  persistentLocalCache, 
+  persistentMultipleTabManager 
+} from '@angular/fire/firestore';
 import { provideStorage, getStorage } from '@angular/fire/storage';
 
-// 👇 1. AGREGAMOS ESTA IMPORTACIÓN (Es la magia para la Web)
+// PWA Elements & Service Worker
 import { defineCustomElements } from '@ionic/pwa-elements/loader';
 import { provideServiceWorker } from '@angular/service-worker';
 
@@ -24,27 +29,31 @@ if (environment.production) {
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
-    provideIonicAngular(),
     provideRouter(routes),
 
     provideIonicAngular({
-      mode: 'ios', // 👈 ESTA ES LA MAGIA. Fuerza el look de Apple en todos lados.
+      mode: 'ios',
       backButtonText: 'Atrás',
     }),
 
-    // Firebase Providers
+    // Firebase Providers con Persistencia Offline (IndexedDB)
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideAuth(() => getAuth()),
-    provideFirestore(() => getFirestore()),
-    provideStorage(() => getStorage()), provideServiceWorker('ngsw-worker.js', {
-            enabled: !isDevMode(),
-            registrationStrategy: 'registerWhenStable:30000'
-          }), provideServiceWorker('ngsw-worker.js', {
-            enabled: !isDevMode(),
-            registrationStrategy: 'registerWhenStable:30000'
-          })
+    provideFirestore(() =>
+      initializeFirestore(getApp(), {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager()
+        })
+      })
+    ),
+    provideStorage(() => getStorage()),
+
+    // Service Worker PWA (una sola instancia)
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000'
+    })
   ],
 });
 
-// 👇 2. LLAMAMOS A ESTA FUNCIÓN AL FINAL (Activa la cámara en el navegador)
 defineCustomElements(window);

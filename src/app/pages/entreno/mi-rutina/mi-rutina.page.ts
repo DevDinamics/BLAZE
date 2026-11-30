@@ -57,12 +57,26 @@ export class MiRutinaPage implements OnDestroy {
 
   modalTecnicaAbierto = false;
   ejercicioSeleccionado: any = null;
+
+  // Temporizador de descanso (inmune a segundo plano)
   descansoActivo = false;
   tiempoRestante = 0;
+  private finDescansoMs = 0;
   intervaloDescanso: any = null;
-  
+
+  // Cronómetro total de sesión (inmune a segundo plano)
   tiempoSesionSegundos = 0;
+  private inicioSesionMs = 0;
   intervaloSesion: any = null;
+
+  // Screen Wake Lock (mantener pantalla encendida en PWA)
+  private wakeLock: any = null;
+  private onVisibilityChange = () => {
+    if (document.visibilityState === 'visible' && this.tieneRutina) {
+      this.activarPantallaEncendida();
+      this.sincronizarTiempos();
+    }
+  };
 
   cicloCompleto: any = null;
   sesionHoy: any = null;
@@ -119,6 +133,8 @@ export class MiRutinaPage implements OnDestroy {
     this.finalizandoSesion = false;
     this.limpiarSuscripciones();
 
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+
     this.subUser = this.authService.user$.pipe(take(1)).subscribe(async user => {
       if (user) {
         this.uidAlumno = user.uid; 
@@ -131,10 +147,12 @@ export class MiRutinaPage implements OnDestroy {
             if (rutinaRaw && Array.isArray(rutinaRaw.sesiones) && rutinaRaw.sesiones.length > 0) {
               this.tieneRutina = true;
               this.cicloCompleto = rutinaRaw;
+              this.activarPantallaEncendida();
               
               this.subQueryParams = this.route.queryParams.subscribe(params => {
-                // Conserva la sesión en memoria si el usuario minimizó o volvió sin reiniciar
+                // Conserva la sesión en memoria si el usuario cambió de tab y volvió
                 if (this.sesionHoy?.ejercicios?.length > 0) {
+                  this.reanudarCronometroSesion();
                   this.cargando = false;
                   return;
                 }
@@ -198,12 +216,16 @@ export class MiRutinaPage implements OnDestroy {
 
   ionViewWillLeave() {
     this.limpiarSuscripciones();
+    this.liberarPantallaEncendida();
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     if (this.intervaloDescanso) clearInterval(this.intervaloDescanso); 
     if (this.intervaloSesion) clearInterval(this.intervaloSesion); 
   }
 
   ngOnDestroy() { 
     this.limpiarSuscripciones();
+    this.liberarPantallaEncendida();
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     if (this.intervaloDescanso) clearInterval(this.intervaloDescanso); 
     if (this.intervaloSesion) clearInterval(this.intervaloSesion); 
   }
@@ -213,6 +235,101 @@ export class MiRutinaPage implements OnDestroy {
     if (this.subQueryParams) this.subQueryParams.unsubscribe();
   }
 
+  // ============================================================
+  // SCREEN WAKE LOCK (PWA)
+  // ============================================================
+  private async activarPantallaEncendida() {
+    try {
+      if ('wakeLock' in navigator && !this.wakeLock) {
+        this.wakeLock = await (navigator as any).wakeLock.request('screen');
+        this.wakeLock.addEventListener('release', () => {
+          this.wakeLock = null;
+        });
+      }
+    } catch {
+      // Silencioso si el navegador o modo ahorro de batería bloquea WakeLock
+    }
+  }
+
+  private liberarPantallaEncendida() {
+    if (this.wakeLock) {
+      this.wakeLock.release().catch(() => {});
+      this.wakeLock = null;
+    }
+  }
+
+  // ============================================================
+  // CRONÓMETROS CON Date.now() (INMUNES A SEGUNDO PLANO)
+  // ============================================================
+  iniciarCronometroSesion() {
+    this.inicioSesionMs = Date.now();
+    this.tiempoSesionSegundos = 0;
+    this.reanudarCronometroSesion();
+  }
+
+  private reanudarCronometroSesion() {
+    if (!this.inicioSesionMs) this.inicioSesionMs = Date.now();
+    if (this.intervaloSesion) clearInterval(this.intervaloSesion);
+
+    this.intervaloSesion = setInterval(() => {
+      this.tiempoSesionSegundos = Math.floor((Date.now() - this.inicioSesionMs) / 1000);
+    }, 1000);
+  }
+
+  private sincronizarTiempos() {
+    if (this.inicioSesionMs) {
+      this.tiempoSesionSegundos = Math.floor((Date.now() - this.inicioSesionMs) / 1000);
+    }
+    if (this.descansoActivo && this.finDescansoMs) {
+      const restante = Math.ceil((this.finDescansoMs - Date.now()) / 1000);
+      if (restante <= 0) {
+        this.saltarDescanso();
+      } else {
+        this.tiempoRestante = restante;
+      }
+    }
+  }
+
+  obtenerTiempoFormateado() {
+    const minutos = Math.floor(this.tiempoSesionSegundos / 60);
+    const segundos = this.tiempoSesionSegundos % 60;
+    return `${minutos.toString().padStart(2, '0')}:${segundos.toString().padStart(2, '0')}`;
+  }
+
+  iniciarDescanso(segundos = 60) {
+    this.saltarDescanso();
+    this.descansoActivo = true;
+    this.finDescansoMs = Date.now() + segundos * 1000;
+    this.tiempoRestante = segundos;
+
+    this.intervaloDescanso = setInterval(() => {
+      const restante = Math.ceil((this.finDescansoMs - Date.now()) / 1000);
+      if (restante <= 0) {
+        this.saltarDescanso();
+      } else {
+        this.tiempoRestante = restante;
+      }
+    }, 500);
+  }
+
+  sumarTiempo(s: number) {
+    if (!this.descansoActivo) return;
+    this.finDescansoMs += s * 1000;
+    this.tiempoRestante = Math.max(0, Math.ceil((this.finDescansoMs - Date.now()) / 1000));
+  }
+
+  saltarDescanso() {
+    this.descansoActivo = false;
+    this.finDescansoMs = 0;
+    if (this.intervaloDescanso) {
+      clearInterval(this.intervaloDescanso);
+      this.intervaloDescanso = null;
+    }
+  }
+
+  // ============================================================
+  // EJERCICIOS, CARGAS Y REGLAS ANTITRAMPA
+  // ============================================================
   trackByEjercicios(index: number, item: any) {
     return item.nombre || index;
   }
@@ -241,21 +358,6 @@ export class MiRutinaPage implements OnDestroy {
       return 'bg-blue-50 border-blue-200/70 text-[#1d7dfa]';
       
     return 'bg-amber-50 border-amber-200/70 text-amber-700';
-  }
-
-  iniciarCronometroSesion() {
-    this.tiempoSesionSegundos = 0;
-    if (this.intervaloSesion) clearInterval(this.intervaloSesion);
-    
-    this.intervaloSesion = setInterval(() => {
-      this.tiempoSesionSegundos++;
-    }, 1000);
-  }
-
-  obtenerTiempoFormateado() {
-    const minutos = Math.floor(this.tiempoSesionSegundos / 60);
-    const segundos = this.tiempoSesionSegundos % 60;
-    return `${minutos.toString().padStart(2, '0')}:${segundos.toString().padStart(2, '0')}`;
   }
 
   async registrarSet(index: number) {
@@ -318,19 +420,6 @@ export class MiRutinaPage implements OnDestroy {
     this.sesionHoy.progreso = total > 0 ? (hechas / total) : 0;
   }
 
-  iniciarDescanso(segundos = 60) {
-    this.saltarDescanso(); 
-    this.descansoActivo = true;
-    this.tiempoRestante = segundos; 
-    this.intervaloDescanso = setInterval(() => {
-      this.tiempoRestante--;
-      if (this.tiempoRestante <= 0) this.saltarDescanso();
-    }, 1000);
-  }
-
-  sumarTiempo(s: number) { this.tiempoRestante += s; }
-  saltarDescanso() { this.descansoActivo = false; if (this.intervaloDescanso) clearInterval(this.intervaloDescanso); }
-  
   verTecnica(ejercicio: any) { 
     this.ejercicioSeleccionado = ejercicio; 
     this.modalTecnicaAbierto = true; 
@@ -345,6 +434,8 @@ export class MiRutinaPage implements OnDestroy {
   
   async terminarRutina() {
     if (!this.sesionHoy || this.finalizandoSesion) return;
+
+    this.sincronizarTiempos();
 
     // Antitrampa 2: Validar cumplimiento mínimo de series
     const progresoActual = this.sesionHoy.progreso || 0;
@@ -379,6 +470,7 @@ export class MiRutinaPage implements OnDestroy {
     this.finalizandoSesion = true;
     if (this.intervaloSesion) clearInterval(this.intervaloSesion);
     this.saltarDescanso();
+    this.liberarPantallaEncendida();
 
     let volumenTotal = 0;
 
@@ -408,6 +500,7 @@ export class MiRutinaPage implements OnDestroy {
 
     // Limpiamos la sesión en memoria para evitar reenvíos si vuelven atrás
     this.sesionHoy = null;
+    this.inicioSesionMs = 0;
 
     try {
       const alumnoRef = doc(this.firestore, `usuarios/${this.uidAlumno}`);
