@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -9,11 +9,12 @@ import {
 } from '@ionic/angular/standalone';
 
 import { AuthService } from 'src/app/services/auth';
+import { PwaInstallService } from 'src/app/services/pwa-install.service';
 import { addIcons } from 'ionicons';
 import {
   mailOutline, lockClosedOutline, eyeOutline, eyeOffOutline,
   arrowForwardOutline, logoGoogle, checkmarkCircleOutline,
-  alertCircleOutline, keyOutline
+  alertCircleOutline, keyOutline, downloadOutline, shareOutline, addCircleOutline
 } from 'ionicons/icons';
 
 import { Auth, signInWithEmailAndPassword, sendPasswordResetEmail } from '@angular/fire/auth';
@@ -28,6 +29,8 @@ import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 })
 export class LoginPage {
 
+  public pwaService = inject(PwaInstallService);
+
   credenciales = { email: '', password: '' };
 
   mostrarPassword = false;
@@ -37,6 +40,9 @@ export class LoginPage {
   modalRecuperarAbierto = false;
   emailRecuperacion = '';
   enviandoCorreo = false;
+
+  // Modal instructivo de instalación para iPhone (Safari iOS)
+  modalGuiaIosAbierto = false;
 
   private readonly dominiosBloqueados = new Set([
     'yopmail.com', 'temp-mail.org', '10minutemail.com',
@@ -50,6 +56,9 @@ export class LoginPage {
   iconArrow = arrowForwardOutline;
   iconGoogle = logoGoogle;
   iconKey = keyOutline;
+  iconDownload = downloadOutline;
+  iconShare = shareOutline;
+  iconAddCircle = addCircleOutline;
 
   constructor(
     private auth: Auth,
@@ -61,8 +70,17 @@ export class LoginPage {
     addIcons({
       mailOutline, lockClosedOutline, eyeOutline, eyeOffOutline,
       arrowForwardOutline, logoGoogle, checkmarkCircleOutline,
-      alertCircleOutline, keyOutline
+      alertCircleOutline, keyOutline, downloadOutline, shareOutline, addCircleOutline
     });
+  }
+
+  async instalarApp() {
+    const resultado = await this.pwaService.dispararInstalacion();
+    if (resultado === 'ios') {
+      this.modalGuiaIosAbierto = true;
+    } else if (resultado === 'accepted') {
+      this.mostrarMensaje('Instalando Blaze en tu dispositivo...', 'success');
+    }
   }
 
   esEmailSeguro(email: string): boolean {
