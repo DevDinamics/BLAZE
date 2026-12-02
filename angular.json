@@ -29,7 +29,12 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/_redirects",
-              "src/_headers", 
+              "src/_headers",
+              {
+                "glob": "**/*",
+                "input": "public",
+                "output": "."
+              },
               {
                 "glob": "**/*",
                 "input": "src/assets",

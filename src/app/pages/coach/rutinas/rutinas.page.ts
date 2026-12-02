@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -31,6 +31,8 @@ import {
   ]
 })
 export class RutinasPage {
+
+  private injector = inject(EnvironmentInjector);
 
   segmento: 'activas' | 'plantillas' = 'activas';
   busqueda = '';
@@ -101,24 +103,26 @@ export class RutinasPage {
       }
 
       try {
-        const todas: any = await this.coachService.obtenerMisRutinas(user.uid);
+        const todas: any = await runInInjectionContext(this.injector, () =>
+          this.coachService.obtenerMisRutinas(user.uid)
+        );
 
         if (todas && Array.isArray(todas)) {
           const plantillas = todas.filter((r: any) => r.esPlantilla === true);
           const activas = todas.filter((r: any) => !r.esPlantilla);
 
-          // Calcular ejercicios en ambos grupos
           plantillas.forEach(p => p.totalEjercicios = this.contarEjercicios(p));
           activas.forEach(r => r.totalEjercicios = this.contarEjercicios(r));
 
-          // Obtener IDs únicos de alumnos para consultarlos en paralelo una sola vez
           const idsAlumnos = [...new Set(activas.map(r => r.alumnoId).filter(Boolean))];
           const mapaAlumnos: Record<string, { nombre: string; foto: string }> = {};
 
           await Promise.all(
             idsAlumnos.map(async (alumnoId: string) => {
               try {
-                const snap = await getDoc(doc(this.firestore, `usuarios/${alumnoId}`));
+                const snap = await runInInjectionContext(this.injector, () =>
+                  getDoc(doc(this.firestore, `usuarios/${alumnoId}`))
+                );
                 if (snap.exists()) {
                   const data = snap.data();
                   const nombreCompleto = `${data['nombre'] || ''} ${data['apellido'] || ''}`.trim();
@@ -169,9 +173,11 @@ export class RutinasPage {
 
   crearNuevo() {
     if (this.segmento === 'plantillas') {
-      this.navCtrl.navigateForward(['/coach/crear-rutina'], { queryParams: { modo: 'plantilla' } });
+      this.navCtrl.navigateForward(['/coach/crear-rutina'], {
+        queryParams: { modo: 'plantilla' }
+      });
     } else {
-      this.navCtrl.navigateForward('/coach/crear-rutina');
+      this.navCtrl.navigateForward(['/coach/crear-rutina']);
     }
   }
 
@@ -190,21 +196,23 @@ export class RutinasPage {
   }
 
   editarRutina() {
-  const id = this.rutinaSeleccionada?.id;
-  const esPlantilla = this.rutinaSeleccionada?.esPlantilla;
-  this.mostrarModalOpciones = false;
+    const rutina = this.rutinaSeleccionada;
+    if (!rutina?.id) {
+      this.mostrarToast('No se encontró el ID de la rutina', 'warning');
+      return;
+    }
 
-  if (id) {
+    this.mostrarModalOpciones = false;
+
     setTimeout(() => {
       this.navCtrl.navigateForward(['/coach/crear-rutina'], {
         queryParams: {
-          id,
-          ...(esPlantilla ? { modo: 'plantilla' } : {})
+          id: rutina.id,
+          ...(rutina.esPlantilla ? { modo: 'plantilla' } : {})
         }
       });
-    }, 250);
+    }, 200);
   }
-}
 
   async iniciarBorrado() {
     if (this.rutinaSeleccionada) {
@@ -228,7 +236,9 @@ export class RutinasPage {
             await loading.present();
 
             try {
-              await this.coachService.eliminarRutina(rutina.id);
+              await runInInjectionContext(this.injector, () =>
+                this.coachService.eliminarRutina(rutina.id)
+              );
               this.mostrarToast('Eliminado correctamente', 'success');
               this.cargarRutinas();
             } catch (error) {

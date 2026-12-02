@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, ViewChildren, QueryList, ElementRef } from '@angular/core';
+import { Component, OnInit, AfterViewInit, ViewChildren, QueryList, ElementRef, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { take } from 'rxjs/operators';
@@ -31,6 +31,8 @@ import {
 })
 export class CrearRutinaPage implements OnInit, AfterViewInit {
 
+  private injector = inject(EnvironmentInjector);
+
   @ViewChildren('wheelCol1') wheelCol1List!: QueryList<ElementRef>;
   @ViewChildren('wheelCol2') wheelCol2List!: QueryList<ElementRef>;
 
@@ -60,20 +62,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
   iconSave = saveOutline;
   iconAdd = add;
 
-  rutina = {
-    nombre: '',
-    alumnoId: '', 
-    semanas: 4, 
-    nivel: 'Intermedio',
-    sesiones: [
-      { nombre: 'Día 1 · Push', ejercicios: [] as any[] },
-      { nombre: 'Día 2 · Pull', ejercicios: [] as any[] },
-      { nombre: 'Día 3 · Legs', ejercicios: [] as any[] },
-      { nombre: 'Día 4 · Push 2', ejercicios: [] as any[] },
-      { nombre: 'Día 5 · Pull 2', ejercicios: [] as any[] },
-      { nombre: 'Día 6 · Legs 2', ejercicios: [] as any[] }
-    ]
-  };
+  rutina = this.crearEstructuraInicial();
 
   alumnos: any[] = []; 
   misPlantillas: any[] = [];
@@ -105,38 +94,70 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     });
   }
 
+  private crearEstructuraInicial() {
+    return {
+      nombre: '',
+      alumnoId: '', 
+      semanas: 4, 
+      nivel: 'Intermedio',
+      sesiones: [
+        { nombre: 'Día 1 · Push', ejercicios: [] as any[] },
+        { nombre: 'Día 2 · Pull', ejercicios: [] as any[] },
+        { nombre: 'Día 3 · Legs', ejercicios: [] as any[] },
+        { nombre: 'Día 4 · Push 2', ejercicios: [] as any[] },
+        { nombre: 'Día 5 · Pull 2', ejercicios: [] as any[] },
+        { nombre: 'Día 6 · Legs 2', ejercicios: [] as any[] }
+      ]
+    };
+  }
+
   ngAfterViewInit() {}
 
   get alumnoSeleccionado(): any {
     return this.alumnos.find(a => a.uid === this.rutina.alumnoId) || null;
   }
 
-  ngOnInit() {
-    const params = this.route.snapshot.params;
-    const queryParams = this.route.snapshot.queryParams;
-    
-    if (
-      params['modo'] === 'plantilla' || 
-      queryParams['modo'] === 'plantilla' || 
-      queryParams['esPlantilla'] === 'true'
-    ) {
-      this.esModoPlantilla = true;
+  ngOnInit() {}
+
+  ionViewWillEnter() {
+    const params = this.route.snapshot.paramMap;
+    const queryParams = this.route.snapshot.queryParamMap;
+
+    const idDetectado = queryParams.get('id') || params.get('id');
+    const modoParam = queryParams.get('modo') || params.get('modo');
+    const esPlantillaQuery = queryParams.get('esPlantilla');
+
+    this.esModoPlantilla = (modoParam === 'plantilla' || esPlantillaQuery === 'true');
+    this.rutinaId = idDetectado;
+    this.sesionActivaIndex = 0;
+
+    if (!this.rutinaId) {
+      this.rutina = this.crearEstructuraInicial();
     }
 
     this.authService.user$.pipe(take(1)).subscribe(async user => {
       if (user) {
-        this.uidCoach = user.uid; 
-        const todosAlumnos = await this.coachService.obtenerMisAlumnos(this.uidCoach);
-        this.alumnos = todosAlumnos.filter((a: any) => a.uid !== this.uidCoach);
-        this.misPlantillas = await this.coachService.obtenerMisPlantillas(this.uidCoach);
-        this.plantillasFiltradas = [...this.misPlantillas];
-        
-        this.rutinaId = this.route.snapshot.paramMap.get('id');
+        this.uidCoach = user.uid;
+        try {
+          const [todosAlumnos, plantillas] = await Promise.all([
+            runInInjectionContext(this.injector, () => this.coachService.obtenerMisAlumnos(this.uidCoach!)),
+            runInInjectionContext(this.injector, () => this.coachService.obtenerMisPlantillas(this.uidCoach!))
+          ]);
+
+          this.alumnos = (todosAlumnos || []).filter((a: any) => a.uid !== this.uidCoach);
+          this.misPlantillas = plantillas || [];
+          this.plantillasFiltradas = [...this.misPlantillas];
+        } catch (err) {
+          console.error('Error cargando listas base:', err);
+        }
+
         if (this.rutinaId) {
           await this.cargarDatosParaEditar(this.rutinaId);
         } else {
-          this.cargandoDatos = false; 
+          this.cargandoDatos = false;
         }
+      } else {
+        this.cargandoDatos = false;
       }
     });
   }
@@ -145,13 +166,27 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     const loading = await this.loadingCtrl.create({ message: 'Cargando plan...', mode: 'ios' });
     await loading.present();
     try {
-      const datos: any = await this.coachService.obtenerRutinaPorId(id); 
+      const datos: any = await runInInjectionContext(this.injector, () =>
+        this.coachService.obtenerRutinaPorId(id)
+      );
       if (datos) {
-        this.rutina = { ...this.rutina, ...datos };
+        const sesionesCargadas = Array.isArray(datos.sesiones) && datos.sesiones.length > 0
+          ? JSON.parse(JSON.stringify(datos.sesiones))
+          : this.crearEstructuraInicial().sesiones;
+
+        this.rutina = {
+          ...this.crearEstructuraInicial(),
+          ...datos,
+          sesiones: sesionesCargadas
+        };
         this.esModoPlantilla = (datos.esPlantilla === true);
+        this.sesionActivaIndex = 0;
+      } else {
+        this.mostrarToast('No se encontró el plan solicitado', 'warning');
       }
     } catch (e) { 
-      console.error(e); 
+      console.error('Error cargando rutina para editar:', e);
+      this.mostrarToast('Error al cargar los datos del plan', 'danger');
     } finally { 
       loading.dismiss(); 
       this.cargandoDatos = false; 
@@ -224,7 +259,9 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
         payload.id = this.rutinaId;
       }
 
-      await this.coachService.crearRutina(payload);
+      await runInInjectionContext(this.injector, () =>
+        this.coachService.crearRutina(payload)
+      );
       
       const msj = this.esModoPlantilla ? 'Plantilla guardada con éxito' : 'Plan asignado con éxito';
       this.mostrarToast(msj, 'success');
