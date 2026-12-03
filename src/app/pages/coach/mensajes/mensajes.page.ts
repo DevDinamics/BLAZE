@@ -78,7 +78,7 @@ export class MensajesPage implements OnDestroy {
         // Refresca el estado "En línea / Hace X min" cada 30s
         this.intervaloPresencia = setInterval(() => {
           this.ngZone.run(() => this.refrescarPresenciaLocal());
-        }, 30000);
+        }, 15000);
       } else {
         this.navCtrl.navigateRoot('/login');
       }

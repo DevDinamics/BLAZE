@@ -102,7 +102,7 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
         this.escucharPresenciaContacto(contactoId);
         this.intervaloEstado = setInterval(() => {
           this.ngZone.run(() => this.actualizarPresenciaContacto(this.contacto));
-        }, 30000);
+        }, 15000);
 
         try {
           this.chatId = await runInInjectionContext(this.injector, () =>

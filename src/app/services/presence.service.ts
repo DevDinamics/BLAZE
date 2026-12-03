@@ -47,7 +47,7 @@ export class PresenceService {
       if (this.uidActual && document.visibilityState === 'visible') {
         this.marcarEstado(true);
       }
-    }, 2500);
+    }, 25000);
   }
 
   private detenerHeartbeat() {
