@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { take } from 'rxjs/operators';
 import { 
   IonContent, IonIcon, IonModal, IonHeader, IonToolbar, IonFooter,
-  NavController, ToastController, LoadingController, ModalController 
+  NavController, ToastController, LoadingController, ModalController, AlertController 
 } from '@ionic/angular/standalone'; 
 import { ActivatedRoute } from '@angular/router'; 
 import { CoachService } from 'src/app/services/coach';
@@ -36,14 +36,14 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
   @ViewChildren('wheelCol1') wheelCol1List!: QueryList<ElementRef>;
   @ViewChildren('wheelCol2') wheelCol2List!: QueryList<ElementRef>;
 
-  private scrollEndTimer1: any = null;
-  private scrollEndTimer2: any = null;
-
   rutinaId: string | null = null; 
   uidCoach: string | null = null;
   cargandoDatos = true;
   esModoPlantilla = false;
   sesionActivaIndex = 0; 
+
+  // Snapshot para detectar cambios sin guardar
+  private estadoInicialJson = '';
 
   iconArrowBack = arrowBack;
   iconCopy = copyOutline;
@@ -85,6 +85,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     private toastCtrl: ToastController,
     private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
+    private alertCtrl: AlertController,
     private route: ActivatedRoute 
   ) {
     addIcons({ 
@@ -111,6 +112,15 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     };
   }
 
+  private guardarSnapshotInicial() {
+    this.estadoInicialJson = JSON.stringify(this.rutina);
+  }
+
+  get hayCambiosSinGuardar(): boolean {
+    if (!this.estadoInicialJson) return false;
+    return JSON.stringify(this.rutina) !== this.estadoInicialJson;
+  }
+
   ngAfterViewInit() {}
 
   get alumnoSeleccionado(): any {
@@ -133,6 +143,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
 
     if (!this.rutinaId) {
       this.rutina = this.crearEstructuraInicial();
+      this.guardarSnapshotInicial();
     }
 
     this.authService.user$.pipe(take(1)).subscribe(async user => {
@@ -181,6 +192,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
         };
         this.esModoPlantilla = (datos.esPlantilla === true);
         this.sesionActivaIndex = 0;
+        this.guardarSnapshotInicial();
       } else {
         this.mostrarToast('No se encontró el plan solicitado', 'warning');
       }
@@ -263,6 +275,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
         this.coachService.crearRutina(payload)
       );
       
+      this.guardarSnapshotInicial();
       const msj = this.esModoPlantilla ? 'Plantilla guardada con éxito' : 'Plan asignado con éxito';
       this.mostrarToast(msj, 'success');
       this.navCtrl.back();
@@ -280,6 +293,21 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
   }
 
   private readonly ITEM_H = 44;
+
+  private vibrarTick() {
+    try {
+      const capHaptics = (window as any)?.Capacitor?.Plugins?.Haptics;
+      if (capHaptics?.selectionChanged) {
+        capHaptics.selectionChanged();
+        return;
+      }
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(8);
+      }
+    } catch {
+      // Silencioso si el navegador bloquea vibración
+    }
+  }
 
   abrirPicker(tipo: 'series' | 'reps' | 'descanso', indexEjercicio: number) {
     this.pickerTipo = tipo;
@@ -310,7 +338,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     }
 
     this.mostrarModalPicker = true;
-    setTimeout(() => this.scrollToCurrentValues(false), 80);
+    setTimeout(() => this.scrollToCurrentValues(false), 60);
   }
 
   private scrollToCurrentValues(smooth = true) {
@@ -329,14 +357,53 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     }
   }
 
+  seleccionarOpcionPicker(valor: any, columna: 1 | 2) {
+    const idx = this.pickerOpciones.findIndex((o: any) => o.value === valor);
+    if (idx < 0) return;
+
+    if (columna === 1) {
+      this.pickerValorSeleccionado = valor;
+      const col1 = this.wheelCol1List?.first?.nativeElement as HTMLElement | undefined;
+      col1?.scrollTo({ top: idx * this.ITEM_H, behavior: 'smooth' });
+    } else {
+      this.pickerValorSeleccionado2 = valor;
+      const col2 = this.wheelCol2List?.first?.nativeElement as HTMLElement | undefined;
+      col2?.scrollTo({ top: idx * this.ITEM_H, behavior: 'smooth' });
+    }
+    this.vibrarTick();
+  }
+
+  onWheelScroll(event: Event, columna: 1 | 2) {
+    const el = event.target as HTMLElement;
+    const rawIndex = Math.round(el.scrollTop / this.ITEM_H);
+    const index = Math.max(0, Math.min(this.pickerOpciones.length - 1, rawIndex));
+    const opt = this.pickerOpciones[index];
+    if (!opt) return;
+
+    if (columna === 1) {
+      if (this.pickerValorSeleccionado !== opt.value) {
+        this.pickerValorSeleccionado = opt.value;
+        this.vibrarTick();
+      }
+    } else {
+      if (this.pickerValorSeleccionado2 !== opt.value) {
+        this.pickerValorSeleccionado2 = opt.value;
+        this.vibrarTick();
+      }
+    }
+  }
+
   confirmarPicker() {
     const ej = this.rutina.sesiones[this.sesionActivaIndex].ejercicios[this.ejercicioSeleccionadoIndex];
 
     if (this.pickerTipo === 'series') {
       ej.series = this.pickerValorSeleccionado;
     } else if (this.pickerTipo === 'reps') {
-      ej.repsMin = this.pickerValorSeleccionado  ?? ej.repsMin;
-      ej.repsMax = this.pickerValorSeleccionado2 ?? ej.repsMax;
+      const v1 = this.pickerValorSeleccionado ?? ej.repsMin;
+      const v2 = this.pickerValorSeleccionado2 ?? ej.repsMax;
+      // Garantiza que el rango siempre quede ordenado (ej. 8–12 y nunca 12–8)
+      ej.repsMin = Math.min(v1, v2);
+      ej.repsMax = Math.max(v1, v2);
     } else {
       ej.descanso = this.pickerValorSeleccionado;
     }
@@ -344,35 +411,33 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     this.mostrarModalPicker = false;
   }
 
-  onWheelScroll(event: Event, columna: number) {
-    const el = event.target as HTMLElement;
-
-    if (columna === 1) {
-      clearTimeout(this.scrollEndTimer1);
-      this.scrollEndTimer1 = setTimeout(() => {
-        const index = Math.round(el.scrollTop / this.ITEM_H);
-        const snapped = index * this.ITEM_H;
-        if (el.scrollTop !== snapped) {
-          el.scrollTo({ top: snapped, behavior: 'smooth' });
-        }
-        const opt = this.pickerOpciones[index];
-        if (opt) this.pickerValorSeleccionado = opt.value;
-      }, 80);
-    } else {
-      clearTimeout(this.scrollEndTimer2);
-      this.scrollEndTimer2 = setTimeout(() => {
-        const index = Math.round(el.scrollTop / this.ITEM_H);
-        const snapped = index * this.ITEM_H;
-        if (el.scrollTop !== snapped) {
-          el.scrollTo({ top: snapped, behavior: 'smooth' });
-        }
-        const opt = this.pickerOpciones[index];
-        if (opt) this.pickerValorSeleccionado2 = opt.value;
-      }, 80);
+  async regresar() {
+    if (!this.hayCambiosSinGuardar) {
+      this.navCtrl.back();
+      return;
     }
-  }
 
-  regresar() { this.navCtrl.back(); }
+    const alert = await this.alertCtrl.create({
+      mode: 'ios',
+      header: '¿Salir sin guardar?',
+      message: 'Se perderán los cambios realizados en esta rutina.',
+      buttons: [
+        {
+          text: 'Seguir editando',
+          role: 'cancel'
+        },
+        {
+          text: 'Salir',
+          role: 'destructive',
+          handler: () => {
+            this.navCtrl.back();
+          }
+        }
+      ]
+    });
+
+    await alert.present();
+  }
 
   async mostrarToast(m: string, c: string) {
     const t = await this.toastCtrl.create({ message: m, duration: 2200, color: c, mode: 'ios' });

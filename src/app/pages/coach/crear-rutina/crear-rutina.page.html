@@ -415,81 +415,77 @@
   </ion-modal>
 
   <!-- ============================================== -->
-  <!-- MODAL: WHEEL PICKER ESTILO iOS                 -->
+  <!-- MODAL: WHEEL PICKER ESTILO iOS (TOUCH FLUIDO)  -->
   <!-- ============================================== -->
   <ion-modal [isOpen]="mostrarModalPicker"
              (didDismiss)="mostrarModalPicker = false"
-             [initialBreakpoint]="0.44"
-             [breakpoints]="[0, 0.44]">
+             class="picker-sheet-modal">
     <ng-template>
-      <div class="poppins-font" style="height:100%; display:flex; flex-direction:column; background:#eef3f8;">
+      <div class="poppins-font picker-sheet-wrapper">
 
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px 12px; background:#eef3f8;">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 pt-4 pb-3">
           <button (click)="mostrarModalPicker = false"
-                  style="color:#64748b; font-size:15px; font-weight:500; background:none; border:none; cursor:pointer; min-width:75px; text-align:left;">
+                  class="text-slate-500 text-[15px] font-medium min-w-[75px] text-left active:opacity-60">
             Cancelar
           </button>
-          <span style="color:#0f172a; font-size:16px; font-weight:600;">{{ tituloPicker }}</span>
+          <span class="text-slate-900 text-base font-semibold">{{ tituloPicker }}</span>
           <button (click)="confirmarPicker()"
-                  style="color:#1d7dfa; font-size:15px; font-weight:600; background:none; border:none; cursor:pointer; min-width:75px; text-align:right;">
+                  class="text-[#1d7dfa] text-[15px] font-semibold min-w-[75px] text-right active:opacity-60">
             Listo
           </button>
         </div>
 
-        <div style="background:#fff; margin:8px 16px 16px; border-radius:22px; overflow:hidden; display:flex; align-items:center; height:216px; position:relative; box-shadow: 0 6px 20px rgba(15,23,42,0.04);">
+        <!-- Área táctil amplia (deslizable desde cualquier punto de cada columna) -->
+        <div class="picker-drum-container">
 
-          <div style="position:absolute; top:50%; left:16px; right:16px; height:44px; transform:translateY(-50%); background:#f1f5f9; border-radius:12px; pointer-events:none; z-index:1;"></div>
-          <div style="position:absolute; top:0; left:0; right:0; height:72px; background:linear-gradient(to bottom, rgba(255,255,255,0.96), rgba(255,255,255,0)); pointer-events:none; z-index:3;"></div>
-          <div style="position:absolute; bottom:0; left:0; right:0; height:72px; background:linear-gradient(to top, rgba(255,255,255,0.96), rgba(255,255,255,0)); pointer-events:none; z-index:3;"></div>
+          <!-- Banda central de selección -->
+          <div class="picker-highlight-bar"></div>
+          <!-- Degradados superior e inferior -->
+          <div class="picker-fade-top"></div>
+          <div class="picker-fade-bottom"></div>
 
+          <!-- 1 Columna (Series / Descanso) -->
           <ng-container *ngIf="pickerTipo !== 'reps'">
-            <div class="wheel-col" #wheelCol1
-                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; position:relative; z-index:2;"
-                 (scroll)="onWheelScroll($event, 1)">
-              <div style="height:88px;"></div>
+            <div class="wheel-col" #wheelCol1 (scroll)="onWheelScroll($event, 1)">
+              <div class="wheel-spacer"></div>
               <div *ngFor="let opt of pickerOpciones"
-                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.12s;"
-                   [style.fontWeight]="pickerValorSeleccionado === opt.value ? '600' : '400'"
-                   [style.color]="pickerValorSeleccionado === opt.value ? '#0f172a' : '#94a3b8'"
-                   [style.fontSize]="pickerValorSeleccionado === opt.value ? '21px' : '18px'">
+                   (click)="seleccionarOpcionPicker(opt.value, 1)"
+                   class="wheel-item"
+                   [class.wheel-item-active]="pickerValorSeleccionado === opt.value">
                 {{ opt.text }}
               </div>
-              <div style="height:88px;"></div>
+              <div class="wheel-spacer"></div>
             </div>
           </ng-container>
 
+          <!-- 2 Columnas (Repeticiones Min - Max) -->
           <ng-container *ngIf="pickerTipo === 'reps'">
-            <div class="wheel-col" #wheelCol1
-                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; position:relative; z-index:2;"
-                 (scroll)="onWheelScroll($event, 1)">
-              <div style="height:88px;"></div>
+            <div class="wheel-col" #wheelCol1 (scroll)="onWheelScroll($event, 1)">
+              <div class="wheel-spacer"></div>
               <div *ngFor="let opt of pickerOpciones"
-                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.12s;"
-                   [style.fontWeight]="pickerValorSeleccionado === opt.value ? '600' : '400'"
-                   [style.color]="pickerValorSeleccionado === opt.value ? '#0f172a' : '#94a3b8'"
-                   [style.fontSize]="pickerValorSeleccionado === opt.value ? '21px' : '18px'">
+                   (click)="seleccionarOpcionPicker(opt.value, 1)"
+                   class="wheel-item"
+                   [class.wheel-item-active]="pickerValorSeleccionado === opt.value">
                 {{ opt.text }}
               </div>
-              <div style="height:88px;"></div>
+              <div class="wheel-spacer"></div>
             </div>
 
-            <div style="display:flex; flex-direction:column; align-items:center; padding:0 8px; pointer-events:none; z-index:4; position:relative;">
-              <span style="color:#64748b; font-size:18px; font-weight:400; line-height:1;">–</span>
-              <span style="color:#94a3b8; font-size:10px; font-weight:600; margin-top:2px;">reps</span>
+            <div class="picker-divider">
+              <span class="text-slate-500 text-lg leading-none">–</span>
+              <span class="text-slate-400 text-[10px] font-semibold mt-0.5">reps</span>
             </div>
 
-            <div class="wheel-col" #wheelCol2
-                 style="flex:1; height:100%; overflow-y:scroll; scroll-snap-type:y mandatory; position:relative; z-index:2;"
-                 (scroll)="onWheelScroll($event, 2)">
-              <div style="height:88px;"></div>
+            <div class="wheel-col" #wheelCol2 (scroll)="onWheelScroll($event, 2)">
+              <div class="wheel-spacer"></div>
               <div *ngFor="let opt of pickerOpciones"
-                   style="height:44px; display:flex; align-items:center; justify-content:center; scroll-snap-align:center; cursor:pointer; transition: all 0.12s;"
-                   [style.fontWeight]="pickerValorSeleccionado2 === opt.value ? '600' : '400'"
-                   [style.color]="pickerValorSeleccionado2 === opt.value ? '#0f172a' : '#94a3b8'"
-                   [style.fontSize]="pickerValorSeleccionado2 === opt.value ? '21px' : '18px'">
+                   (click)="seleccionarOpcionPicker(opt.value, 2)"
+                   class="wheel-item"
+                   [class.wheel-item-active]="pickerValorSeleccionado2 === opt.value">
                 {{ opt.text }}
               </div>
-              <div style="height:88px;"></div>
+              <div class="wheel-spacer"></div>
             </div>
           </ng-container>
 
