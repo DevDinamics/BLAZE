@@ -21,7 +21,7 @@ export function estaEnLinea(usuario: any): boolean {
   if (!usuario || usuario.enLinea !== true) return false;
   const fechaMs = obtenerMs(usuario.ultimaConexion);
   if (fechaMs === null) return false;
-  return (Date.now() - fechaMs) < 120000; // Tolerancia de 2 minutos
+  return (Date.now() - fechaMs) < 45000; // Tolerancia de 45 segundos
 }
 
 export function textoEstadoConexion(usuario: any): string {
