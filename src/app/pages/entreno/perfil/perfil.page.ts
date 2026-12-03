@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject } from '@angular/core';
+import { Component, OnDestroy, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { take } from 'rxjs/operators';
@@ -11,6 +11,8 @@ import {
 import { AuthService } from 'src/app/services/auth';
 import { StudentService } from 'src/app/services/student';
 import { Firestore, collection, query, where, getDocs } from '@angular/fire/firestore';
+import { normalizarAvatarUrl } from 'src/app/utils/avatar.util';
+
 import { addIcons } from 'ionicons';
 import { 
   happyOutline, calendarOutline, mailOutline, giftOutline,
@@ -29,6 +31,7 @@ import {
 export class PerfilPage implements OnDestroy {
 
   private firestore = inject(Firestore);
+  private injector = inject(EnvironmentInjector);
 
   editando = false;
   cargando = true;
@@ -58,7 +61,7 @@ export class PerfilPage implements OnDestroy {
     apellido: '',
     email: '',
     bio: '',
-    avatar: 'assets/avatar-coach/avatar-hombre-1.png',
+    avatar: 'assets/avatar-coach/avatar-hombre-1.webp',
     miembroDesde: '',
     fechaNacimientoFormateada: '',
     edad: 0,
@@ -77,12 +80,12 @@ export class PerfilPage implements OnDestroy {
   mostrarModalAvatares = false;
 
   avataresDisponibles = [
-    'assets/avatar-coach/avatar-hombre-1.png',
-    'assets/avatar-coach/avatar-hombre-2.png',
-    'assets/avatar-coach/avatar-hombre-3.png',
-    'assets/avatar-coach/avatar-mujer-1.png',
-    'assets/avatar-coach/avatar-mujer-2.png',
-    'assets/avatar-coach/avatar-mujer-3.png'
+    'assets/avatar-coach/avatar-hombre-1.webp',
+    'assets/avatar-coach/avatar-hombre-2.webp',
+    'assets/avatar-coach/avatar-hombre-3.webp',
+    'assets/avatar-coach/avatar-mujer-1.webp',
+    'assets/avatar-coach/avatar-mujer-2.webp',
+    'assets/avatar-coach/avatar-mujer-3.webp'
   ];
 
   modalMenuAbierto = false;
@@ -143,12 +146,12 @@ export class PerfilPage implements OnDestroy {
     this.cargando = true;
     try {
       const [datos, snapAprobados]: [any, any] = await Promise.all([
-        this.studentService.obtenerMiPerfil(uid),
-        getDocs(query(
+        runInInjectionContext(this.injector, () => this.studentService.obtenerMiPerfil(uid)),
+        runInInjectionContext(this.injector, () => getDocs(query(
           collection(this.firestore, 'solicitudes_aprobacion'),
           where('alumnoId', '==', uid),
           where('estado', '==', 'aprobado')
-        ))
+        )))
       ]);
 
       const entrenosReales = snapAprobados?.size || 0;
@@ -161,7 +164,7 @@ export class PerfilPage implements OnDestroy {
           apellido: datos.apellido || '',
           email: datos.email || emailAuth,
           bio: datos.bio || '',
-          avatar: datos.foto || 'assets/avatar-coach/avatar-hombre-1.png',
+          avatar: normalizarAvatarUrl(datos.foto, 'assets/avatar-coach/avatar-hombre-1.webp'),
           miembroDesde: (datos.fechaRegistro || datos.createdAt)
             ? this.formatearFecha(datos.fechaRegistro || datos.createdAt)
             : '2026',
@@ -186,6 +189,10 @@ export class PerfilPage implements OnDestroy {
     } finally {
       this.cargando = false;
     }
+  }
+
+  onAvatarError() {
+    this.usuario.avatar = 'assets/avatar-coach/avatar-hombre-1.webp';
   }
 
   private calcularEdad(fechaNac: any): number {
@@ -247,9 +254,11 @@ export class PerfilPage implements OnDestroy {
     this.usuario.notificaciones = !this.usuario.notificaciones;
     if (this.uidUsuario) {
       try {
-        await this.studentService.actualizarPerfil(this.uidUsuario, {
-          notificaciones: this.usuario.notificaciones
-        });
+        await runInInjectionContext(this.injector, () =>
+          this.studentService.actualizarPerfil(this.uidUsuario!, {
+            notificaciones: this.usuario.notificaciones
+          })
+        );
       } catch (e) {
         console.warn('Error actualizando notificaciones:', e);
       }
@@ -279,7 +288,9 @@ export class PerfilPage implements OnDestroy {
         lesiones: this.usuario.lesiones.trim()
       };
 
-      await this.studentService.actualizarPerfil(this.uidUsuario, datosActualizar);
+      await runInInjectionContext(this.injector, () =>
+        this.studentService.actualizarPerfil(this.uidUsuario!, datosActualizar)
+      );
       this.mostrarToast('Perfil actualizado correctamente', 'success');
       this.editando = false;
       this.usuarioBackup = null;

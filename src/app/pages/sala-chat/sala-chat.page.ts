@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, AfterViewInit, ViewChild, ElementRef, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, ViewChild, ElementRef, EnvironmentInjector, inject, ChangeDetectorRef, NgZone, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -13,8 +13,9 @@ import {
 
 import { AuthService } from 'src/app/services/auth';
 import { ChatService } from 'src/app/services/chat';
+import { normalizarAvatarUrl, estaEnLinea, textoEstadoConexion } from 'src/app/utils/avatar.util';
 import { Subscription } from 'rxjs';
-import { Firestore, doc, deleteDoc, collection, getDocs, writeBatch } from '@angular/fire/firestore';
+import { Firestore, doc, deleteDoc, collection, getDocs, writeBatch, onSnapshot, Unsubscribe } from '@angular/fire/firestore';
 
 interface Mensaje {
   id: string;
@@ -38,9 +39,13 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
   private router = inject(Router);
   private chatService = inject(ChatService);
   private firestore = inject(Firestore);
+  private injector = inject(EnvironmentInjector);
+  private ngZone = inject(NgZone);
   private cdr = inject(ChangeDetectorRef);
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
+
+  readonly avatarFallback = 'assets/avatar-coach/avatar-hombre-1.webp';
 
   contacto: any = null;
   miUid: string = '';
@@ -51,10 +56,14 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
   mensajeSeleccionadoId: string | null = null;
   
   otroEscribiendo = false;
+  contactoOnline = false;
+  contactoEstadoTexto = 'Desconectado';
   typingTimeout: any;
 
   private unsubMensajes: any;
   private unsubChat: any;
+  private unsubContacto?: Unsubscribe;
+  private intervaloEstado?: ReturnType<typeof setInterval>;
   private authSub: Subscription | null = null;
 
   constructor(
@@ -67,7 +76,11 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
     const state = nav?.extras?.state || history.state;
 
     if (state?.['contacto']) {
-      this.contacto = state['contacto'];
+      this.contacto = {
+        ...state['contacto'],
+        foto: normalizarAvatarUrl(state['contacto'].foto, this.avatarFallback)
+      };
+      this.actualizarPresenciaContacto(this.contacto);
     }
     if (state?.['mensajeInicial']) {
       this.nuevoMensaje = state['mensajeInicial'];
@@ -85,30 +98,79 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
 
+        // Escucha en tiempo real si el contacto se conecta/desconecta mientras están chateando
+        this.escucharPresenciaContacto(contactoId);
+        this.intervaloEstado = setInterval(() => {
+          this.ngZone.run(() => this.actualizarPresenciaContacto(this.contacto));
+        }, 30000);
+
         try {
-          this.chatId = await this.chatService.obtenerIdChat(this.miUid, contactoId);
+          this.chatId = await runInInjectionContext(this.injector, () =>
+            this.chatService.obtenerIdChat(this.miUid, contactoId)
+          );
           
           if (this.chatId) {
             this.chatService.limpiarNotificaciones(this.chatId, this.miUid);
 
-            this.unsubMensajes = this.chatService.escucharMensajes(this.chatId, (mensajes) => {
-              this.mensajes = mensajes;
-              this.cdr.detectChanges();
-              this.hacerScrollAlFondo();
-              this.chatService.limpiarNotificaciones(this.chatId, this.miUid);
-            });
+            this.unsubMensajes = runInInjectionContext(this.injector, () =>
+              this.chatService.escucharMensajes(this.chatId, (mensajes) => {
+                this.ngZone.run(() => {
+                  this.mensajes = mensajes;
+                  this.cdr.detectChanges();
+                  this.hacerScrollAlFondo();
+                  this.chatService.limpiarNotificaciones(this.chatId, this.miUid);
+                });
+              })
+            );
 
-            this.unsubChat = this.chatService.escucharEstadoChat(this.chatId, (data) => {
-              this.otroEscribiendo = data[`escribiendo_${contactoId}`] || false;
-              this.cdr.detectChanges();
-              if (this.otroEscribiendo) this.hacerScrollAlFondo();
-            });
+            this.unsubChat = runInInjectionContext(this.injector, () =>
+              this.chatService.escucharEstadoChat(this.chatId, (data) => {
+                this.ngZone.run(() => {
+                  this.otroEscribiendo = data[`escribiendo_${contactoId}`] || false;
+                  this.cdr.detectChanges();
+                  if (this.otroEscribiendo) this.hacerScrollAlFondo();
+                });
+              })
+            );
           }
         } catch (error) {
           console.error('Error al inicializar el chat:', error);
         }
       }
     });
+  }
+
+  private escucharPresenciaContacto(contactoId: string) {
+    this.unsubContacto?.();
+    const userRef = doc(this.firestore, 'usuarios', contactoId);
+    this.unsubContacto = runInInjectionContext(this.injector, () =>
+      onSnapshot(userRef, (snap) => {
+        this.ngZone.run(() => {
+          if (snap.exists()) {
+            const data = snap.data();
+            this.contacto = {
+              ...this.contacto,
+              ...data,
+              foto: normalizarAvatarUrl(data['foto'] || this.contacto?.foto, this.avatarFallback)
+            };
+            this.actualizarPresenciaContacto(this.contacto);
+            this.cdr.detectChanges();
+          }
+        });
+      })
+    );
+  }
+
+  private actualizarPresenciaContacto(data: any) {
+    this.contactoOnline = estaEnLinea(data);
+    this.contactoEstadoTexto = textoEstadoConexion(data);
+  }
+
+  onImgError(event: Event) {
+    const img = event.target as HTMLImageElement;
+    if (img && !img.src.endsWith(this.avatarFallback)) {
+      img.src = this.avatarFallback;
+    }
   }
 
   ngAfterViewInit() {
@@ -124,7 +186,9 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy() {
     if (this.unsubMensajes) this.unsubMensajes();
     if (this.unsubChat) this.unsubChat();
+    this.unsubContacto?.();
     if (this.authSub) this.authSub.unsubscribe();
+    if (this.intervaloEstado) clearInterval(this.intervaloEstado);
     clearTimeout(this.typingTimeout);
   }
 
@@ -167,7 +231,9 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
 
     try {
       const contactoId = this.contacto.uid || this.contacto.id;
-      await this.chatService.enviarMensaje(this.chatId, texto, this.miUid, contactoId);
+      await runInInjectionContext(this.injector, () =>
+        this.chatService.enviarMensaje(this.chatId, texto, this.miUid, contactoId)
+      );
       this.hacerScrollAlFondo();
     } catch (error) {
       console.error('Error al enviar el mensaje:', error);
@@ -191,7 +257,7 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
           handler: async () => {
             try {
               const msgRef = doc(this.firestore, `chats/${this.chatId}/mensajes/${msg.id}`);
-              await deleteDoc(msgRef);
+              await runInInjectionContext(this.injector, () => deleteDoc(msgRef));
               this.mensajeSeleccionadoId = null;
             } catch (e) {
               console.error('Error eliminando mensaje:', e);
@@ -219,10 +285,10 @@ export class SalaChatPage implements OnInit, AfterViewInit, OnDestroy {
           handler: async () => {
             try {
               const mensajesRef = collection(this.firestore, `chats/${this.chatId}/mensajes`);
-              const snapshot = await getDocs(mensajesRef);
+              const snapshot = await runInInjectionContext(this.injector, () => getDocs(mensajesRef));
               const batch = writeBatch(this.firestore);
               snapshot.docs.forEach(d => batch.delete(d.ref));
-              await batch.commit();
+              await runInInjectionContext(this.injector, () => batch.commit());
               this.mostrarToast('Conversación eliminada');
             } catch (e) {
               console.error('Error vaciando chat:', e);

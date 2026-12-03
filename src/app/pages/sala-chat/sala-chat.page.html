@@ -9,16 +9,20 @@
 
       <div class="flex items-center gap-3">
         <div class="relative">
-          <img [src]="contacto?.foto || 'https://ui-avatars.com/api/?name=' + (contacto?.nombre || 'Coach') + '&background=f4f4f5&color=18181b'" 
+          <img [src]="contacto?.foto || avatarFallback"
+               (error)="onImgError($event)"
+               alt="Avatar contacto"
                class="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover ring-1 ring-zinc-200">
-          <span class="absolute bottom-0 right-0 h-2.5 w-2.5 bg-emerald-500 ring-2 ring-white rounded-full"></span>
+          <span class="absolute bottom-0 right-0 h-2.5 w-2.5 ring-2 ring-white rounded-full transition-colors"
+      [ngClass]="contactoOnline ? 'bg-emerald-500' : 'bg-zinc-300'"></span>
         </div>
         <div class="leading-tight">
           <h2 class="text-[15px] sm:text-[16px] font-semibold text-zinc-900 tracking-tight">
             {{ contacto?.nombre || 'Coach' }} <span *ngIf="contacto?.apellido">{{ contacto?.apellido }}</span>
           </h2>
-          <p class="text-[11px] text-zinc-400 font-medium">
-            {{ otroEscribiendo ? 'escribiendo...' : 'En línea' }}
+          <p class="text-[11px] font-medium transition-colors"
+             [ngClass]="otroEscribiendo || contactoOnline ? 'text-emerald-600' : 'text-zinc-400'">
+            {{ otroEscribiendo ? 'escribiendo...' : contactoEstadoTexto }}
           </p>
         </div>
       </div>
@@ -84,7 +88,9 @@
         <!-- MENSAJE RECIBIDO -->
         <div *ngIf="msg.emisorId !== miUid" 
              class="flex items-end gap-2.5 animate-msg-in">
-          <img [src]="contacto?.foto || 'https://ui-avatars.com/api/?name=' + (contacto?.nombre || 'C') + '&background=f4f4f5&color=18181b'" 
+          <img [src]="contacto?.foto || avatarFallback"
+               (error)="onImgError($event)"
+               alt="Avatar"
                class="h-7 w-7 rounded-full object-cover mb-5 ring-1 ring-zinc-200/80 shrink-0">
           
           <div class="max-w-[82%] sm:max-w-[65%]">
@@ -101,7 +107,9 @@
 
       <!-- Indicador escribiendo -->
       <div *ngIf="otroEscribiendo" class="flex items-end gap-2.5 animate-msg-in pt-1">
-        <img [src]="contacto?.foto || 'https://ui-avatars.com/api/?name=C&background=f4f4f5&color=18181b'" 
+        <img [src]="contacto?.foto || avatarFallback"
+             (error)="onImgError($event)"
+             alt="Avatar"
              class="h-7 w-7 rounded-full object-cover ring-1 ring-zinc-200/80 shrink-0">
         <div class="bubble-received px-4 py-3 flex items-center gap-1.5">
           <span class="typing-dot"></span>

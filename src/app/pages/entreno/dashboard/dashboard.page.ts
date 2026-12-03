@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, NgZone } from '@angular/core';
+import { Component, OnDestroy, EnvironmentInjector, inject, NgZone, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -11,6 +11,7 @@ import {
 import { AuthService } from 'src/app/services/auth';
 import { StudentService } from 'src/app/services/student';
 import { Subscription } from 'rxjs';
+import { normalizarAvatarUrl } from 'src/app/utils/avatar.util';
 
 import { Firestore, collection, query, where, onSnapshot, orderBy, Unsubscribe } from '@angular/fire/firestore';
 import { UploadPreviewPage } from 'src/app/modals/upload-preview/upload-preview.page';
@@ -40,6 +41,9 @@ export class EntrenoDashboardPage implements OnDestroy {
 
   private firestore = inject(Firestore);
   private ngZone = inject(NgZone);
+  private injector = inject(EnvironmentInjector);
+
+  readonly avatarFallback = 'assets/avatar-coach/avatar-hombre-1.webp';
 
   iconKey = keyOutline;
   iconTicket = ticketOutline;
@@ -99,7 +103,7 @@ export class EntrenoDashboardPage implements OnDestroy {
     nombrePlan: '',
     mensaje: '',
     icono: this.iconBarbell,
-    fotoCoach: ''
+    fotoCoach: this.avatarFallback
   };
 
   modalCompaneroAbierto = false;
@@ -148,69 +152,87 @@ export class EntrenoDashboardPage implements OnDestroy {
     this.suscripcionAuth = undefined;
   }
 
+  onImgError(event: Event) {
+    const img = event.target as HTMLImageElement;
+    if (img && img.src !== this.avatarFallback) {
+      img.src = this.avatarFallback;
+    }
+  }
+
   cargarDatos(uid: string) {
     this.cargando = true;
     this.equipoCargadoId = null;
     this.coachCargadoId = null;
 
-    this.suscripcionPerfil = this.studentService.escucharPerfil(uid, async (datosPerfil) => {
-      this.ngZone.run(async () => {
-        // Detecta si fue desvinculado en tiempo real
-        if (this.perfil?.equipoId && !datosPerfil?.equipoId) {
-          this.mostrarAlertaExpulsion();
-          this.limpiarDatosLocales();
-          this.cargando = false;
-          return;
-        }
-
-        const tieneFotoReal = datosPerfil?.foto && !datosPerfil.foto.includes('ui-avatars.com');
-
-        this.perfil = {
-          ...datosPerfil,
-          uid,
-          xpTotal: datosPerfil?.xpTotal || 0,
-          foto: tieneFotoReal ? datosPerfil.foto : 'assets/avatar-h-1.png'
-        };
-
-        try {
-          if (this.perfil?.equipoId) {
-            const cambioEquipo = this.equipoCargadoId !== this.perfil.equipoId;
-            const cambioCoach = this.coachCargadoId !== this.perfil.coachId;
-
-            // Solo consultamos rutina y coach al inicio o si cambia equipo/coach
-            if (cambioEquipo || cambioCoach) {
-              this.equipoCargadoId = this.perfil.equipoId;
-              this.coachCargadoId = this.perfil.coachId || null;
-
-              const [rutina, coach]: [any, any] = await Promise.all([
-                this.studentService.obtenerRutinaActual(uid, this.perfil.equipoId),
-                this.perfil.coachId ? this.studentService.obtenerCoach(this.perfil.coachId) : Promise.resolve(null)
-              ]);
-
-              this.coachActual = coach;
-              this.rutinaActual = rutina;
-
-              if (rutina) {
-                this.verificarNotificaciones(rutina, coach);
-                this.calcularVencimiento(rutina);
-              }
-
-              this.configurarFechaYRutina();
-
-              if (this.perfil.coachId) {
-                this.cargarRankingDelTeam(this.perfil.coachId);
-              }
-            }
-          } else {
+    this.suscripcionPerfil = runInInjectionContext(this.injector, () =>
+      this.studentService.escucharPerfil(uid, async (datosPerfil) => {
+        this.ngZone.run(async () => {
+          if (this.perfil?.equipoId && !datosPerfil?.equipoId) {
+            this.mostrarAlertaExpulsion();
             this.limpiarDatosLocales();
+            this.cargando = false;
+            return;
           }
-        } catch (error) {
-          console.error('Error cargando dashboard de entreno:', error);
-        } finally {
-          this.cargando = false;
-        }
-      });
-    });
+
+          const fotoLimpia = datosPerfil?.foto && !datosPerfil.foto.includes('ui-avatars.com')
+            ? normalizarAvatarUrl(datosPerfil.foto, this.avatarFallback)
+            : this.avatarFallback;
+
+          this.perfil = {
+            ...datosPerfil,
+            uid,
+            xpTotal: datosPerfil?.xpTotal || 0,
+            foto: fotoLimpia
+          };
+
+          try {
+            if (this.perfil?.equipoId) {
+              const cambioEquipo = this.equipoCargadoId !== this.perfil.equipoId;
+              const cambioCoach = this.coachCargadoId !== this.perfil.coachId;
+
+              if (cambioEquipo || cambioCoach) {
+                this.equipoCargadoId = this.perfil.equipoId;
+                this.coachCargadoId = this.perfil.coachId || null;
+
+                const [rutina, coach]: [any, any] = await Promise.all([
+                  runInInjectionContext(this.injector, () =>
+                    this.studentService.obtenerRutinaActual(uid, this.perfil.equipoId)
+                  ),
+                  this.perfil.coachId
+                    ? runInInjectionContext(this.injector, () =>
+                        this.studentService.obtenerCoach(this.perfil.coachId)
+                      )
+                    : Promise.resolve(null)
+                ]);
+
+                this.coachActual = coach
+                  ? { ...coach, foto: normalizarAvatarUrl(coach.foto, this.avatarFallback) }
+                  : null;
+
+                this.rutinaActual = rutina;
+
+                if (rutina) {
+                  this.verificarNotificaciones(rutina, this.coachActual);
+                  this.calcularVencimiento(rutina);
+                }
+
+                this.configurarFechaYRutina();
+
+                if (this.perfil.coachId) {
+                  this.cargarRankingDelTeam(this.perfil.coachId);
+                }
+              }
+            } else {
+              this.limpiarDatosLocales();
+            }
+          } catch (error) {
+            console.error('Error cargando dashboard de entreno:', error);
+          } finally {
+            this.cargando = false;
+          }
+        });
+      })
+    );
   }
 
   configurarFechaYRutina() {
@@ -246,7 +268,6 @@ export class EntrenoDashboardPage implements OnDestroy {
     }
   }
 
-  // Respeta exactamente tu query e índice de Firestore (coachId + rol == 'alumno' + orderBy xpTotal)
   cargarRankingDelTeam(coachId: string) {
     this.suscripcionRankingTeam?.();
     const q = query(
@@ -256,32 +277,37 @@ export class EntrenoDashboardPage implements OnDestroy {
       orderBy('xpTotal', 'desc')
     );
 
-    this.suscripcionRankingTeam = onSnapshot(
-      q,
-      (snapshot) => {
-        this.ngZone.run(() => {
-          const todosLosAlumnos = snapshot.docs.map(d => {
-            const data = d.data();
-            return {
-              id: d.id,
-              uid: data['uid'] || d.id,
-              ...data
-            };
+    this.suscripcionRankingTeam = runInInjectionContext(this.injector, () =>
+      onSnapshot(
+        q,
+        (snapshot) => {
+          this.ngZone.run(() => {
+            const todosLosAlumnos = snapshot.docs.map(d => {
+              const data = d.data();
+              return {
+                id: d.id,
+                uid: data['uid'] || d.id,
+                ...data,
+                foto: normalizarAvatarUrl(data['foto'], this.avatarFallback)
+              };
+            });
+            this.rankingTeam = todosLosAlumnos.filter((u: any) => (u.xpTotal || 0) > 0);
           });
-          this.rankingTeam = todosLosAlumnos.filter((u: any) => (u.xpTotal || 0) > 0);
-        });
-      },
-      (err) => console.error('Error cargando ranking del equipo:', err)
+        },
+        (err) => console.error('Error cargando ranking del equipo:', err)
+      )
     );
   }
 
   cargarHistorias(equipoId: string) {
     this.suscripcionStories?.();
-    this.suscripcionStories = this.studentService.obtenerHistoriasDelTeam(equipoId, (grupos) => {
-      this.ngZone.run(() => {
-        this.historias = grupos;
-      });
-    });
+    this.suscripcionStories = runInInjectionContext(this.injector, () =>
+      this.studentService.obtenerHistoriasDelTeam(equipoId, (grupos) => {
+        this.ngZone.run(() => {
+          this.historias = grupos;
+        });
+      })
+    );
   }
 
   async verHistoria(grupo: any) {
@@ -306,7 +332,10 @@ export class EntrenoDashboardPage implements OnDestroy {
   }
 
   verPerfilCompanero(user: any) {
-    this.companeroSeleccionado = user;
+    this.companeroSeleccionado = {
+      ...user,
+      foto: normalizarAvatarUrl(user?.foto, this.avatarFallback)
+    };
     this.modalCompaneroAbierto = true;
   }
 
@@ -366,10 +395,12 @@ export class EntrenoDashboardPage implements OnDestroy {
         const usuarioStory = {
           uid: this.uidActual,
           nombre: this.perfil.nombre,
-          foto: this.perfil.foto || 'assets/avatar-h-1.png',
+          foto: normalizarAvatarUrl(this.perfil.foto, this.avatarFallback),
           equipoId: this.perfil.equipoId
         };
-        await this.studentService.subirHistoria(blob, usuarioStory);
+        await runInInjectionContext(this.injector, () =>
+          this.studentService.subirHistoria(blob, usuarioStory)
+        );
         this.mostrarToast('Historia publicada correctamente', 'success');
       }
     } catch (error) {
@@ -416,7 +447,7 @@ export class EntrenoDashboardPage implements OnDestroy {
     const msj = modo === 'nuevo' ? 'te asignó un nuevo plan' : 'actualizó tu plan actual';
     const titulo = modo === 'nuevo' ? 'Nueva rutina' : 'Plan actualizado';
     const iconoDinamico = modo === 'nuevo' ? this.iconBarbell : this.iconConstruct;
-    const foto = coach?.foto || 'assets/avatar-h-1.png';
+    const foto = normalizarAvatarUrl(coach?.foto, this.avatarFallback);
 
     this.notificacion = {
       tipo: 'rutina',
@@ -463,7 +494,9 @@ export class EntrenoDashboardPage implements OnDestroy {
     const loading = await this.loadingCtrl.create({ message: 'Verificando código...', mode: 'ios' });
     await loading.present();
     try {
-      await this.studentService.unirseAEquipo(this.codigoInput.trim(), this.uidActual);
+      await runInInjectionContext(this.injector, () =>
+        this.studentService.unirseAEquipo(this.codigoInput.trim(), this.uidActual)
+      );
       this.codigoInput = '';
       this.mostrarToast('Te uniste al equipo correctamente', 'success');
     } catch (error: any) {

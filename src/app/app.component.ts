@@ -8,6 +8,7 @@ import { Router, NavigationEnd } from '@angular/router';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter, take } from 'rxjs/operators';
 import { AuthService } from 'src/app/services/auth';
+import { PresenceService } from 'src/app/services/presence.service';
 
 import { addIcons } from 'ionicons';
 import {
@@ -25,6 +26,7 @@ import {
 export class AppComponent implements OnInit {
 
   private swUpdate = inject(SwUpdate);
+  private presenceService = inject(PresenceService);
   rutaActual = '';
 
   constructor(
@@ -43,6 +45,7 @@ export class AppComponent implements OnInit {
 
   async ngOnInit() {
     await this.platform.ready();
+    this.presenceService.iniciarRastreo();
     this.iniciarActualizadorPwa();
     this.iniciarVigilanteSeguridad();
   }

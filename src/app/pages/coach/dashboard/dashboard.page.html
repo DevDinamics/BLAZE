@@ -28,12 +28,14 @@
     <!-- ============================================== -->
     <div *ngIf="!cargando" class="space-y-6 animate-fade-in">
 
-      <!-- 1. BARRA SUPERIOR (Avatar izquierda + Píldoras Chat / Alumnos / Config derecha) -->
+      <!-- 1. BARRA SUPERIOR -->
       <header class="flex items-center justify-between gap-4">
         <button routerLink="/coach/perfil-coach" 
                 class="group flex items-center gap-3 text-left focus:outline-none">
           <div class="relative">
-            <img [src]="coachFoto || 'https://ui-avatars.com/api/?name=' + (coachNombre || 'Coach') + '&background=ffffff&color=0f172a&font-weight=bold'" 
+            <img [src]="coachFoto"
+                 (error)="onImgError($event)"
+                 alt="Avatar coach"
                  class="h-12 w-12 rounded-full object-cover ring-2 ring-white shadow-sm group-hover:scale-105 transition-transform">
             <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-[#eef3f8]"></span>
           </div>
@@ -43,15 +45,19 @@
           </div>
         </button>
 
-        <!-- Controles superiores estilo cápsula flotante -->
+        <!-- Controles superiores (Botón único de Chat con puntito animado + contador) -->
         <div class="flex items-center gap-2 bg-white/75 backdrop-blur-md p-1.5 rounded-full border border-white shadow-xs">
           
-          <!-- Acceso directo a Mensajes / Chat con badge minimalista -->
           <button (click)="abrirCentroMensajes()"
-                  class="relative flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold transition-all"
+                  class="relative flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold transition-all active:scale-95"
                   [ngClass]="mensajesSinLeer > 0 
                     ? 'sky-pill text-white shadow-sm' 
                     : 'text-slate-600 hover:bg-slate-100/80'">
+            <span *ngIf="mensajesSinLeer > 0"
+                  class="absolute -top-0.5 -right-0.5 flex h-3 w-3">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500 ring-2 ring-white"></span>
+            </span>
             <ion-icon name="chatbubble-ellipses-outline" class="text-base"></ion-icon>
             <span>Chat</span>
             <span *ngIf="mensajesSinLeer > 0" 
@@ -60,7 +66,6 @@
             </span>
           </button>
 
-          <!-- Acceso rápido a Alumnos -->
           <button routerLink="/coach/mis-alumnos"
                   class="relative h-9 w-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100/80 transition-colors"
                   title="Mis alumnos">
@@ -69,7 +74,6 @@
                   class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
           </button>
 
-          <!-- Acceso rápido a Ajustes / Perfil -->
           <button routerLink="/coach/perfil-coach"
                   class="h-9 w-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100/80 transition-colors"
                   title="Configuración">
@@ -89,7 +93,7 @@
         </h1>
       </section>
 
-      <!-- 3. PÍLDORAS DE ACCESO RÁPIDO (Horizontal scroll en móvil / fila limpia en desktop) -->
+      <!-- 3. PÍLDORAS DE ACCESO RÁPIDO -->
       <nav class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
         <button (click)="filtroVista = 'todo'"
                 class="pill-tab shrink-0"
@@ -113,7 +117,7 @@
         </button>
       </nav>
 
-      <!-- 4. ALERTA MINIMALISTA FLOTANTE (Solo aparece si hay pendientes o mensajes nuevos) -->
+      <!-- 4. ALERTA MINIMALISTA FLOTANTE -->
       <div *ngIf="pendientes.length > 0 || mensajesSinLeer > 0 || alumnosEnRiesgo.length > 0"
            class="bg-white/90 backdrop-blur-md border border-white rounded-2xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3 animate-fade-in">
         <div class="flex items-center gap-3">
@@ -140,12 +144,12 @@
         <button *ngIf="pendientes.length === 0 && mensajesSinLeer > 0"
                 (click)="abrirCentroMensajes()"
                 class="text-xs font-semibold text-[#1d7dfa] hover:underline flex items-center gap-1">
-          Ir al chat
+          Ver mensajes
           <ion-icon name="arrow-forward-outline"></ion-icon>
         </button>
       </div>
 
-      <!-- 5. BANNER DESTACADO AZUL CIELO (Inspirado en la píldora central de la referencia) -->
+      <!-- 5. BANNER DESTACADO AZUL CIELO -->
       <div class="sky-banner rounded-[30px] p-5 sm:p-6 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-4">
           <div class="h-13 w-13 rounded-full bg-white text-[#1d7dfa] flex items-center justify-center shrink-0 shadow-xs">
@@ -162,29 +166,20 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2.5 self-start sm:self-center">
-          <div class="bg-white/95 text-slate-900 px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-xs">
-            <ion-icon name="trending-up-outline" class="text-[#1d7dfa] text-sm"></ion-icon>
-            <span>{{ pendientes.length }} por aprobar</span>
-          </div>
-          <button (click)="abrirCentroMensajes()"
-                  class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-full text-xs font-semibold backdrop-blur-xs transition-colors flex items-center gap-1.5">
-            <ion-icon name="chatbubble-outline" class="text-sm"></ion-icon>
-            <span>Abrir chat</span>
-          </button>
-        </div>
+        <button (click)="segmentoActual = 'pendientes'; scrollASeccionActividad()"
+                class="self-start sm:self-center bg-white/95 hover:bg-white text-slate-900 px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-transform active:scale-95">
+          <ion-icon name="trending-up-outline" class="text-[#1d7dfa] text-sm"></ion-icon>
+          <span>{{ pendientes.length }} por aprobar</span>
+        </button>
       </div>
 
-      <!-- 6. CUADRÍCULA BENTO PRINCIPAL (Responsive: 1 col móvil / 12 cols desktop) -->
+      <!-- 6. CUADRÍCULA BENTO PRINCIPAL -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- ============================================== -->
-        <!-- COLUMNA IZQUIERDA (7 cols en desktop):         -->
-        <!-- Resumen de Control + Bandeja de Aprobaciones   -->
-        <!-- ============================================== -->
+        <!-- COLUMNA IZQUIERDA (7 cols en desktop) -->
         <div class="lg:col-span-7 space-y-6">
 
-          <!-- Tarjeta de Control General (Estilo tarjeta blanca principal de referencia) -->
+          <!-- Tarjeta de Control General -->
           <div class="bento-card p-6">
             <div class="flex items-start justify-between gap-4">
               <div>
@@ -203,7 +198,6 @@
               </button>
             </div>
 
-            <!-- 3 Mini-indicadores limpios -->
             <div class="grid grid-cols-3 gap-3 mt-6">
               <div routerLink="/coach/mis-alumnos" 
                    class="p-4 rounded-2xl bg-[#f6f8fb] hover:bg-slate-100/80 transition-colors cursor-pointer">
@@ -228,7 +222,7 @@
             </div>
           </div>
 
-          <!-- Bandeja de Actividad (Pendientes vs Rendimiento) -->
+          <!-- Bandeja de Actividad -->
           <div id="seccion-actividad" class="bento-card p-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
               <div>
@@ -240,7 +234,6 @@
                 </p>
               </div>
 
-              <!-- Selector minimalista -->
               <div class="inline-flex bg-[#f2f5f9] p-1 rounded-full self-start sm:self-auto">
                 <button (click)="segmentoActual = 'pendientes'"
                         class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all"
@@ -268,7 +261,10 @@
               <div *ngFor="let item of pendientes" 
                    class="p-4 rounded-2xl bg-[#f8fafc] border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:bg-white hover:shadow-xs">
                 <div class="flex items-center gap-3.5">
-                  <img [src]="item.foto" class="h-11 w-11 rounded-full object-cover ring-2 ring-white shadow-xs shrink-0">
+                  <img [src]="item.foto"
+                       (error)="onImgError($event)"
+                       alt="Avatar atleta"
+                       class="h-11 w-11 rounded-full object-cover ring-2 ring-white shadow-xs shrink-0">
                   <div>
                     <h3 class="text-sm font-semibold text-slate-900">{{ item.usuario }}</h3>
                     <p class="text-xs text-slate-500">{{ item.actividad }}</p>
@@ -298,7 +294,6 @@
                 <p class="text-xs text-slate-400 mt-1">Comparte tu código de equipo desde el módulo Accesos.</p>
               </div>
 
-              <!-- Rachas activas -->
               <div *ngIf="alumnosTop.length > 0" class="space-y-2.5">
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Mayor constancia
@@ -307,7 +302,9 @@
                      class="p-3.5 rounded-2xl bg-[#f8fafc] flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3">
                     <span class="text-xs font-bold text-slate-400 w-4">{{ i + 1 }}</span>
-                    <img [src]="user.foto || 'https://ui-avatars.com/api/?name=' + user.nombre + '&background=e2e8f0&color=0f172a'" 
+                    <img [src]="user.foto"
+                         (error)="onImgError($event)"
+                         alt="Avatar atleta"
                          class="h-10 w-10 rounded-full object-cover">
                     <div>
                       <p class="text-sm font-semibold text-slate-900 leading-tight">{{ user.nombre }}</p>
@@ -328,7 +325,6 @@
                 </div>
               </div>
 
-              <!-- Zona Fría (En riesgo) -->
               <div *ngIf="alumnosEnRiesgo.length > 0" class="space-y-2.5 pt-2">
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-rose-500">
                   Requieren seguimiento (3+ días inactivos)
@@ -336,7 +332,9 @@
                 <div *ngFor="let user of alumnosEnRiesgo" 
                      class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100 flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3">
-                    <img [src]="user.foto || 'https://ui-avatars.com/api/?name=' + user.nombre + '&background=ffe4e6&color=be123c'" 
+                    <img [src]="user.foto"
+                         (error)="onImgError($event)"
+                         alt="Avatar atleta"
                          class="h-10 w-10 rounded-full object-cover">
                     <div>
                       <p class="text-sm font-semibold text-slate-900 leading-tight">{{ user.nombre }}</p>
@@ -358,13 +356,10 @@
 
         </div>
 
-        <!-- ============================================== -->
-        <!-- COLUMNA DERECHA (5 cols en desktop):           -->
-        <!-- Accesos Rápidos (2x2) + Chat Directo Atletas   -->
-        <!-- ============================================== -->
+        <!-- COLUMNA DERECHA (5 cols en desktop) -->
         <div class="lg:col-span-5 space-y-6">
 
-          <!-- Grid 2x2 de Herramientas de Gestión (Inspirado en las cards inferiores de la referencia) -->
+          <!-- Grid 2x2 de Herramientas de Gestión -->
           <div class="grid grid-cols-2 gap-4">
             
             <div routerLink="/coach/rutinas" class="bento-card p-5 cursor-pointer group flex flex-col justify-between min-h-[148px]">
@@ -421,53 +416,61 @@
 
           </div>
 
-          <!-- Módulo de Chat Directo del Coach con sus Atletas -->
-          <div class="bento-card p-6">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h2 class="text-base font-semibold text-slate-900">Mensajes directos</h2>
-                <p class="text-xs text-slate-400">Conversación interna sin salir de la app</p>
+          <!-- Vista rápida de Mensajes (abre /coach/mensajes) -->
+          <div class="bento-card p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-semibold text-slate-900">Mensajes</h2>
+                <span *ngIf="mensajesSinLeer > 0"
+                      class="px-2 py-0.5 rounded-full bg-amber-400 text-white text-[10px] font-bold">
+                  {{ mensajesSinLeer }}
+                </span>
               </div>
-              <span *ngIf="mensajesSinLeer > 0" 
-                    class="px-2.5 py-1 rounded-full bg-blue-50 text-[#1d7dfa] text-[11px] font-semibold">
-                {{ mensajesSinLeer }} nuevos
-              </span>
+              <button (click)="abrirCentroMensajes()"
+                      class="text-xs font-semibold text-[#1d7dfa] hover:underline">
+                Ver todos
+              </button>
             </div>
 
-            <div *ngIf="todosLosAlumnos.length === 0" class="py-6 text-center">
-              <p class="text-xs text-slate-400">Cuando tengas alumnos registrados podrás chatear con ellos aquí.</p>
+            <div *ngIf="todosLosAlumnos.length === 0" class="py-5 text-center">
+              <p class="text-xs text-slate-400">Sin conversaciones activas aún.</p>
             </div>
 
-            <div *ngIf="todosLosAlumnos.length > 0" class="space-y-2.5">
-              <div *ngFor="let alumno of todosLosAlumnos | slice:0:5"
+            <div *ngIf="todosLosAlumnos.length > 0" class="divide-y divide-slate-100">
+              <div *ngFor="let alumno of todosLosAlumnos | slice:0:3"
                    (click)="abrirChatConAlumno(alumno)"
-                   class="p-3 rounded-2xl bg-[#f8fafc] hover:bg-white border border-transparent hover:border-slate-200/80 flex items-center justify-between gap-3 cursor-pointer transition-all group">
+                   class="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 -mx-2 px-2 rounded-xl transition-colors">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="relative shrink-0">
-                    <img [src]="alumno.foto || 'https://ui-avatars.com/api/?name=' + alumno.nombre + '&background=e2e8f0&color=0f172a'" 
+                    <img [src]="alumno.foto"
+                         (error)="onImgError($event)"
+                         alt="Avatar"
                          class="h-10 w-10 rounded-full object-cover">
-                    <span *ngIf="alumno.tieneMensajesNuevos" 
-                          class="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#1d7dfa] ring-2 ring-white"></span>
+                    <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
                   </div>
                   <div class="min-w-0">
                     <p class="text-sm font-semibold text-slate-900 truncate">{{ alumno.nombre }}</p>
-                    <p class="text-xs truncate"
-                       [ngClass]="alumno.tieneMensajesNuevos ? 'text-[#1d7dfa] font-medium' : 'text-slate-400'">
-                      {{ alumno.ultimoMensaje || 'Abrir sala de chat' }}
+                    <p class="text-xs truncate mt-0.5"
+                       [ngClass]="alumno.tieneMensajesNuevos ? 'text-slate-800 font-medium' : 'text-slate-400'">
+                      {{ alumno.ultimoMensaje || 'Toca para iniciar conversación...' }}
                     </p>
                   </div>
                 </div>
 
-                <ion-icon name="chevron-forward-outline" 
-                          class="text-slate-300 group-hover:text-slate-700 shrink-0 transition-transform group-hover:translate-x-0.5"></ion-icon>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                  <span *ngIf="alumno.horaUltimoMensaje" class="text-[11px] text-slate-400">
+                    {{ alumno.horaUltimoMensaje }}
+                  </span>
+                  <span *ngIf="alumno.sinLeer > 0"
+                        class="min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 text-white text-[10px] font-bold flex items-center justify-center">
+                    {{ alumno.sinLeer }}
+                  </span>
+                  <ion-icon *ngIf="alumno.sinLeer === 0 && alumno.ultimoMensaje"
+                            name="checkmark-done-outline"
+                            class="text-emerald-500 text-sm"></ion-icon>
+                </div>
               </div>
             </div>
-
-            <button *ngIf="todosLosAlumnos.length > 5"
-                    routerLink="/coach/mis-alumnos"
-                    class="w-full mt-4 py-2.5 rounded-full bg-[#f2f5f9] hover:bg-slate-200/70 text-xs font-semibold text-slate-700 transition-colors">
-              Ver todos los atletas ({{ todosLosAlumnos.length }})
-            </button>
           </div>
 
         </div>

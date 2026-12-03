@@ -20,7 +20,9 @@
         <button routerLink="/entreno/perfil" 
                 class="relative group active:scale-95 transition-transform focus:outline-none">
           <div class="h-10 w-10 rounded-full bg-white p-0.5 ring-2 ring-white shadow-xs overflow-hidden">
-            <img [src]="perfil?.foto || 'https://ui-avatars.com/api/?name=' + (perfil?.nombre || 'Atleta') + '&background=eef3f8&color=0f172a'" 
+            <img [src]="perfil?.foto || avatarFallback"
+                 (error)="onImgError($event)"
+                 alt="Mi avatar"
                  class="h-full w-full rounded-full object-cover">
           </div>
           <span class="absolute bottom-0 right-0 h-3 w-3 bg-emerald-500 rounded-full ring-2 ring-[#eef3f8]"></span>
@@ -261,7 +263,9 @@
                class="flex items-center justify-between gap-3.5 cursor-pointer group">
             <div class="flex items-center gap-3.5 min-w-0">
               <div class="relative shrink-0">
-                <img [src]="coachActual.foto || 'https://ui-avatars.com/api/?name=' + (coachActual.nombre || 'Coach') + '&background=eef3f8&color=0f172a'" 
+                <img [src]="coachActual.foto || avatarFallback"
+                     (error)="onImgError($event)"
+                     alt="Avatar entrenador"
                      class="h-14 w-14 rounded-full object-cover ring-2 ring-[#eef3f8]">
                 <span class="absolute bottom-0 right-0 h-3 w-3 bg-emerald-500 rounded-full ring-2 ring-white"></span>
               </div>
@@ -313,7 +317,9 @@
               </div>
 
               <!-- Avatar -->
-              <img [src]="user.foto || 'https://ui-avatars.com/api/?name=' + user.nombre + '&background=eef3f8&color=0f172a'" 
+              <img [src]="user.foto || avatarFallback"
+                   (error)="onImgError($event)"
+                   alt="Avatar atleta"
                    class="h-10 w-10 rounded-full object-cover ring-1 ring-white shrink-0">
 
               <!-- Nombre y nivel -->
@@ -359,7 +365,9 @@
           </div>
 
           <div class="h-24 w-24 mx-auto rounded-full p-1 bg-[#eef3f8] mb-3 relative">
-            <img [src]="companeroSeleccionado.foto || 'https://ui-avatars.com/api/?name=' + companeroSeleccionado.nombre + '&background=eef3f8&color=0f172a'" 
+            <img [src]="companeroSeleccionado.foto || avatarFallback"
+                 (error)="onImgError($event)"
+                 alt="Avatar compañero"
                  class="h-full w-full rounded-full object-cover">
           </div>
 
@@ -403,7 +411,9 @@
       <div class="h-full bg-[#eef3f8] flex flex-col items-center justify-center p-6 text-center poppins-font">
         <div class="bento-card p-8 w-full max-w-sm">
           <div class="relative h-24 w-24 mx-auto mb-5">
-            <img [src]="notificacion.fotoCoach" 
+            <img [src]="notificacion.fotoCoach || avatarFallback"
+                 (error)="onImgError($event)"
+                 alt="Avatar coach"
                  class="h-full w-full rounded-full object-cover ring-4 ring-[#eef3f8]">
             <div class="absolute bottom-0 right-0 bg-emerald-500 text-white h-8 w-8 rounded-full flex items-center justify-center border-2 border-white shadow-xs">
               <ion-icon [icon]="iconCheckmark" class="text-base"></ion-icon>

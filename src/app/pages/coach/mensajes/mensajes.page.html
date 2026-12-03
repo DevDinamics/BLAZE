@@ -1,0 +1,164 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="glass-toolbar">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4 poppins-font">
+      
+      <div class="flex items-center gap-3.5">
+        <button (click)="regresar()" 
+                class="h-10 w-10 rounded-full bg-white hover:bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-800 active:scale-95 transition-all shadow-2xs">
+          <ion-icon name="arrow-back-outline" class="text-lg"></ion-icon>
+        </button>
+        <div>
+          <span class="inline-block text-[11px] font-medium text-slate-400 leading-none">
+            Comunicación directa
+          </span>
+          <h1 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight leading-tight mt-1">
+            Mensajes
+          </h1>
+        </div>
+      </div>
+
+      <span *ngIf="mensajesSinLeer > 0"
+            class="px-3 py-1 rounded-full sky-pill text-white text-xs font-semibold shadow-2xs">
+        {{ mensajesSinLeer }} {{ mensajesSinLeer === 1 ? 'nuevo' : 'nuevos' }}
+      </span>
+
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="mensajes-canvas">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-4 pb-24 poppins-font space-y-4">
+
+    <!-- 1. BARRA DE BÚSQUEDA FLOTANTE -->
+    <div class="bg-white rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xs border border-white">
+      <ion-icon name="search-outline" class="text-slate-400 text-lg shrink-0"></ion-icon>
+      <input type="text"
+             [(ngModel)]="busqueda"
+             placeholder="Buscar atleta o mensaje..."
+             class="w-full bg-transparent text-sm text-slate-800 placeholder-slate-400 outline-none">
+      <button *ngIf="busqueda"
+              (click)="busqueda = ''"
+              class="text-slate-400 hover:text-slate-700 transition-colors">
+        <ion-icon name="close-outline" class="text-lg"></ion-icon>
+      </button>
+    </div>
+
+    <!-- 2. FILTROS RÁPIDOS MINIMALISTAS -->
+    <div class="flex items-center gap-2">
+      <button (click)="filtro = 'todos'"
+              class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all"
+              [ngClass]="filtro === 'todos' 
+                ? 'bg-slate-900 text-white shadow-2xs' 
+                : 'bg-white/80 text-slate-500 hover:bg-white'">
+        Todos ({{ alumnos.length }})
+      </button>
+      <button (click)="filtro = 'no_leidos'"
+              class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5"
+              [ngClass]="filtro === 'no_leidos' 
+                ? 'sky-pill text-white shadow-2xs' 
+                : 'bg-white/80 text-slate-500 hover:bg-white'">
+        <span>Sin leer</span>
+        <span *ngIf="mensajesSinLeer > 0"
+              class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+              [ngClass]="filtro === 'no_leidos' ? 'bg-white text-[#1d7dfa]' : 'bg-amber-400 text-white'">
+          {{ mensajesSinLeer }}
+        </span>
+      </button>
+    </div>
+
+    <!-- 3. SKELETON DE CARGA -->
+    <div *ngIf="cargando" class="bento-card p-5 space-y-4 animate-pulse">
+      <div *ngFor="let i of [1,2,3,4]" class="flex items-center gap-3.5">
+        <div class="h-12 w-12 rounded-full bg-slate-100 shrink-0"></div>
+        <div class="flex-1 space-y-2">
+          <div class="h-4 w-36 bg-slate-100 rounded-full"></div>
+          <div class="h-3 w-52 bg-slate-100 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. TARJETA PRINCIPAL DE CONVERSACIONES -->
+    <div *ngIf="!cargando" class="bento-card overflow-hidden animate-fade-in">
+      
+      <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-slate-900 tracking-tight">Conversaciones</h2>
+        <span class="text-xs text-slate-400 font-medium">
+          {{ conversacionesFiltradas.length }} {{ conversacionesFiltradas.length === 1 ? 'chat' : 'chats' }}
+        </span>
+      </div>
+
+      <!-- Estado vacío -->
+      <div *ngIf="conversacionesFiltradas.length === 0" class="px-6 py-14 text-center">
+        <div class="h-12 w-12 rounded-2xl bg-[#f6f8fb] text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <ion-icon name="chatbubble-ellipses-outline" class="text-2xl"></ion-icon>
+        </div>
+        <p class="text-sm font-semibold text-slate-700">
+          {{ busqueda ? 'Sin resultados' : (filtro === 'no_leidos' ? 'No tienes mensajes sin leer' : 'Aún no tienes atletas activos') }}
+        </p>
+        <p class="text-xs text-slate-400 mt-1">
+          {{ busqueda ? 'Intenta con otro nombre.' : (filtro === 'no_leidos' ? 'Estás al día con tu equipo.' : 'Cuando se unan a tu equipo aparecerán aquí.') }}
+        </p>
+      </div>
+
+      <!-- Lista estilo Messages con presencia real y estado escribiendo -->
+      <div *ngIf="conversacionesFiltradas.length > 0" class="divide-y divide-slate-100">
+        <div *ngFor="let alumno of conversacionesFiltradas"
+             (click)="abrirChat(alumno)"
+             class="px-5 py-4 flex items-center justify-between gap-3.5 cursor-pointer transition-colors"
+             [ngClass]="alumno.sinLeer > 0 ? 'bg-blue-50/35 hover:bg-blue-50/60' : 'hover:bg-slate-50/80'">
+          
+          <!-- Avatar con insignia dinámica + Nombre + Vista previa -->
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="relative shrink-0">
+              <img [src]="alumno.foto"
+                   (error)="onImgError($event)"
+                   alt="Avatar atleta"
+                   class="h-12 w-12 rounded-full object-cover ring-1 ring-slate-100">
+              <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-white transition-colors"
+      [ngClass]="alumno.online ? 'bg-emerald-500' : 'bg-slate-300'"
+      [title]="alumno.estadoTexto"></span>
+            </div>
+
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-900 truncate">
+                {{ alumno.nombreCompleto }}
+              </p>
+
+              <p *ngIf="alumno.escribiendo"
+                 class="text-xs font-medium text-emerald-600 truncate mt-0.5">
+                ... escribiendo
+              </p>
+
+              <p *ngIf="!alumno.escribiendo"
+                 class="text-xs truncate mt-0.5"
+                 [ngClass]="alumno.sinLeer > 0 ? 'text-slate-800 font-medium' : 'text-slate-400'">
+                {{ alumno.ultimoMensaje || 'Toca para iniciar conversación...' }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Hora + Burbuja de no leídos / Doble check -->
+          <div class="flex flex-col items-end justify-center gap-1.5 shrink-0">
+            <span *ngIf="alumno.horaTexto"
+                  class="text-[11px] font-medium"
+                  [ngClass]="alumno.sinLeer > 0 ? 'text-slate-700' : 'text-slate-400'">
+              {{ alumno.horaTexto }}
+            </span>
+
+            <span *ngIf="alumno.sinLeer > 0"
+                  class="min-w-[20px] h-5 px-1.5 rounded-full bg-amber-400 text-white text-[10px] font-bold flex items-center justify-center shadow-2xs">
+              {{ alumno.sinLeer }}
+            </span>
+
+            <ion-icon *ngIf="alumno.sinLeer === 0 && alumno.ultimoMensaje"
+                      name="checkmark-done-outline"
+                      class="text-emerald-500 text-base"></ion-icon>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</ion-content>

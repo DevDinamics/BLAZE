@@ -74,7 +74,7 @@
             <!-- Avatar 3D -->
             <div class="relative mb-4">
               <div class="h-28 w-28 sm:h-32 sm:w-32 rounded-full bg-[#f6f8fb] p-1.5 ring-4 ring-white shadow-sm overflow-hidden">
-                <img [src]="usuario.avatar" class="h-full w-full rounded-full object-cover">
+                <img [src]="usuario.avatar" (error)="onAvatarError()" alt="Avatar del atleta" class="h-full w-full rounded-full object-cover">
               </div>
 
               <button *ngIf="editando" 
@@ -446,7 +446,7 @@
                class="relative cursor-pointer transition-transform active:scale-95">
             <div class="rounded-full p-1.5 transition-all duration-200 border-2" 
                  [ngClass]="usuario.avatar === avatar ? 'border-[#1d7dfa] shadow-sm scale-105 bg-blue-50/40' : 'border-transparent opacity-75 hover:opacity-100'">
-              <img [src]="avatar" class="w-full aspect-square rounded-full object-cover bg-[#f6f8fb]">
+              <img [src]="avatar" alt="Opción de avatar" class="w-full aspect-square rounded-full object-cover bg-[#f6f8fb]">
             </div>
             <div *ngIf="usuario.avatar === avatar" 
                  class="absolute bottom-0 right-0 h-6 w-6 sky-pill rounded-full flex items-center justify-center border-2 border-white shadow-2xs">

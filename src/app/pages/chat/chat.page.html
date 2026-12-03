@@ -11,9 +11,13 @@
       </div>
 
       <span *ngIf="!cargando && miCoach" 
-            class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 bg-zinc-100/80 border border-zinc-200/70 px-3 py-1.5 rounded-full">
-        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-        Asesoría activa
+            class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors"
+            [ngClass]="miCoach.online 
+              ? 'text-emerald-700 bg-emerald-50/90 border-emerald-200/70' 
+              : 'text-zinc-500 bg-zinc-100/80 border-zinc-200/70'">
+        <span class="h-2 w-2 rounded-full"
+              [ngClass]="miCoach.online ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-400'"></span>
+        {{ miCoach.estadoTexto || 'Asesoría activa' }}
       </span>
     </div>
   </ion-toolbar>
@@ -65,10 +69,13 @@
             <div class="flex items-center gap-4">
               <div class="relative shrink-0">
                 <div class="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-zinc-100 border border-zinc-200/80 overflow-hidden">
-                  <img [src]="miCoach.foto || 'https://ui-avatars.com/api/?name=' + miCoach.nombre + '&background=f4f4f5&color=18181b&font-weight=bold'" 
+                  <img [src]="miCoach.foto"
+                       (error)="onImgError($event)"
+                       alt="Avatar entrenador"
                        class="w-full h-full object-cover">
                 </div>
-                <span class="absolute -bottom-1 -right-1 h-4 w-4 bg-emerald-500 border-[3px] border-white rounded-full"></span>
+                <span class="absolute -bottom-1 -right-1 h-4 w-4 border-[3px] border-white rounded-full transition-colors"
+                      [ngClass]="miCoach.online ? 'bg-emerald-500' : 'bg-zinc-300'"></span>
               </div>
 
               <div>
@@ -86,6 +93,19 @@
 
           </div>
 
+          <!-- Vista previa si hay un mensaje nuevo del coach -->
+          <div *ngIf="mensajesSinLeer > 0 && ultimoMensaje"
+               (click)="abrirChat()"
+               class="mt-5 p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/70 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold text-blue-600">Nuevo mensaje de tu entrenador</p>
+              <p class="text-xs text-zinc-800 font-medium truncate mt-0.5">{{ ultimoMensaje }}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold shrink-0">
+              {{ mensajesSinLeer }}
+            </span>
+          </div>
+
           <!-- Separador sutil -->
           <div class="h-px bg-zinc-100 my-6"></div>
 
@@ -94,13 +114,17 @@
                   class="w-full bg-zinc-900 hover:bg-black text-white font-medium text-[15px] py-3.5 px-5 rounded-2xl flex items-center justify-between transition-all active:scale-[0.99] shadow-sm">
             <span class="flex items-center gap-2.5">
               <ion-icon name="chatbubble-outline" class="text-lg text-zinc-300"></ion-icon>
-              Abrir conversación directa
+              <span>Abrir conversación directa</span>
+              <span *ngIf="mensajesSinLeer > 0"
+                    class="px-2 py-0.5 rounded-full bg-amber-400 text-zinc-950 text-[11px] font-bold">
+                {{ mensajesSinLeer }}
+              </span>
             </span>
             <ion-icon name="arrow-forward-outline" class="text-lg text-zinc-400"></ion-icon>
           </button>
         </div>
 
-        <!-- Accesos rápidos por tema (estilo Gemini prompts) -->
+        <!-- Accesos rápidos por tema -->
         <div class="bg-white rounded-3xl border border-zinc-200/80 p-6">
           <div class="flex items-center justify-between mb-3.5">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">

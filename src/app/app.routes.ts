@@ -94,6 +94,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/coach/mis-alumnos/mis-alumnos.page').then(m => m.MisAlumnosPage)
       },
       {
+        path: 'mensajes',
+        loadComponent: () => import('./pages/coach/mensajes/mensajes.page').then(m => m.MensajesPage)
+      },
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'
@@ -183,4 +187,5 @@ export const routes: Routes = [
     path: '**',
     redirectTo: 'login'
   }
+  
 ];

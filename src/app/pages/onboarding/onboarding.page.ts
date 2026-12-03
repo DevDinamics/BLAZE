@@ -54,21 +54,21 @@ export class OnboardingPage implements OnDestroy {
   mensajeTransicion = 'Estamos preparando todo para ti...';
 
   avataresAtleta = [
-    'assets/avatar-entreno/avatar_h_1.png',
-    'assets/avatar-entreno/avatar_h_2.png',
-    'assets/avatar-entreno/avatar_h_3.png',
-    'assets/avatar-entreno/avatar_m_1.png',
-    'assets/avatar-entreno/avatar_m_2.png',
-    'assets/avatar-entreno/avatar_m_3.png'
+    'assets/avatar-entreno/avatar_h_1.webp',
+    'assets/avatar-entreno/avatar_h_2.webp',
+    'assets/avatar-entreno/avatar_h_3.webp',
+    'assets/avatar-entreno/avatar_m_1.webp',
+    'assets/avatar-entreno/avatar_m_2.webp',
+    'assets/avatar-entreno/avatar_m_3.webp'
   ];
 
   avataresCoach = [
-    'assets/avatar-coach/avatar-hombre-1.png',
-    'assets/avatar-coach/avatar-hombre-2.png',
-    'assets/avatar-coach/avatar-hombre-3.png',
-    'assets/avatar-coach/avatar-mujer-1.png',
-    'assets/avatar-coach/avatar-mujer-2.png',
-    'assets/avatar-coach/avatar-mujer-3.png'
+    'assets/avatar-coach/avatar-hombre-1.webp',
+    'assets/avatar-coach/avatar-hombre-2.webp',
+    'assets/avatar-coach/avatar-hombre-3.webp',
+    'assets/avatar-coach/avatar-mujer-1.webp',
+    'assets/avatar-coach/avatar-mujer-2.webp',
+    'assets/avatar-coach/avatar-mujer-3.webp'
   ];
 
   iconArrowBack = arrowBackOutline;

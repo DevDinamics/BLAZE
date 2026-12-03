@@ -1,52 +1,50 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common'; // DatePipe necesario en standalone para usar | date
+import { Component, OnDestroy, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router'; 
+import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { take } from 'rxjs/operators';
 
-import { 
-  NavController, 
-  LoadingController, 
-  AlertController,
-  IonContent,
-  IonIcon,
-  IonModal,
-  IonSpinner
-} from '@ionic/angular/standalone';
+import {
+  NavController, LoadingController, AlertController, ToastController,
+  IonHeader, IonToolbar, IonContent, IonIcon, IonModal, IonSpinner } from '@ionic/angular/standalone';
 
 import { addIcons } from 'ionicons';
-import { 
-  arrowBackOutline, searchOutline, personOutline, scaleOutline, bodyOutline, 
+import {
+  arrowBackOutline, searchOutline, personOutline, scaleOutline, bodyOutline,
   fitnessOutline, closeOutline, barbellOutline, restaurantOutline, starOutline,
-  mailOutline, calendarOutline, flagOutline, chatbubblesOutline, trashOutline
+  mailOutline, calendarOutline, flagOutline, chatbubblesOutline, trashOutline,
+  alertCircleOutline, flameOutline, chevronForwardOutline
 } from 'ionicons/icons';
 
-// ⚡ Agregamos arrayRemove a la importación
-import { Firestore, collection, query, where, getDocs, writeBatch, doc, updateDoc, arrayRemove } from '@angular/fire/firestore';
+import {
+  Firestore, collection, query, where, getDocs,
+  writeBatch, doc, updateDoc, arrayRemove
+} from '@angular/fire/firestore';
+
 import { AuthService } from 'src/app/services/auth';
-import { Subscription } from 'rxjs';
+import { normalizarAvatarUrl } from 'src/app/utils/avatar.util';
 
 @Component({
   selector: 'app-mis-alumnos',
   templateUrl: './mis-alumnos.page.html',
   styleUrls: ['./mis-alumnos.page.scss'],
   standalone: true,
-  imports: [
-    CommonModule, 
-    FormsModule, 
-    DatePipe, // 👈 Agregado para que compile en producción
-    IonContent, 
-    IonIcon, 
-    IonModal, 
-    IonSpinner
+  imports: [IonSpinner, 
+    CommonModule, FormsModule, DatePipe,
+    IonHeader, IonToolbar, IonContent, IonIcon, IonModal
   ]
 })
-export class MisAlumnosPage implements OnInit, OnDestroy {
+export class MisAlumnosPage implements OnDestroy {
 
   private firestore = inject(Firestore);
-  private router = inject(Router); 
-  
+  private injector = inject(EnvironmentInjector);
+  private router = inject(Router);
+
+  readonly avatarFallback = 'assets/avatar-coach/avatar-hombre-1.webp';
+
   cargando = true;
-  suscripcionAuth: Subscription | null = null;
+  private suscripcionAuth?: Subscription;
   coachId: string | null = null;
 
   todosLosAlumnos: any[] = [];
@@ -56,7 +54,6 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
   mostrarExpediente = false;
   alumnoSeleccionado: any = null;
 
-  // 🛡️ Bindings directos para Producción (AOT)
   iconArrowBack = arrowBackOutline;
   iconSearch = searchOutline;
   iconPerson = personOutline;
@@ -72,31 +69,46 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
   iconBarbell = barbellOutline;
   iconRestaurant = restaurantOutline;
   iconTrash = trashOutline;
+  iconAlert = alertCircleOutline;
+  iconFlame = flameOutline;
+  iconChevron = chevronForwardOutline;
 
   constructor(
     private navCtrl: NavController,
     private authService: AuthService,
     private loadingCtrl: LoadingController,
-    private alertCtrl: AlertController
+    private alertCtrl: AlertController,
+    private toastCtrl: ToastController
   ) {
-    addIcons({ 
-      arrowBackOutline, searchOutline, personOutline, scaleOutline, bodyOutline, 
+    addIcons({
+      arrowBackOutline, searchOutline, personOutline, scaleOutline, bodyOutline,
       fitnessOutline, closeOutline, barbellOutline, restaurantOutline, starOutline,
-      mailOutline, calendarOutline, flagOutline, chatbubblesOutline, trashOutline
+      mailOutline, calendarOutline, flagOutline, chatbubblesOutline, trashOutline,
+      alertCircleOutline, flameOutline, chevronForwardOutline
     });
   }
 
-  ngOnInit() {
-    this.suscripcionAuth = this.authService.user$.subscribe(user => {
+  ionViewWillEnter() {
+    this.suscripcionAuth?.unsubscribe();
+    this.suscripcionAuth = this.authService.user$.pipe(take(1)).subscribe(user => {
       if (user) {
         this.coachId = user.uid;
         this.cargarAlumnos();
+      } else {
+        this.cargando = false;
       }
     });
   }
 
   ngOnDestroy() {
-    if (this.suscripcionAuth) this.suscripcionAuth.unsubscribe();
+    this.suscripcionAuth?.unsubscribe();
+  }
+
+  onImgError(event: Event) {
+    const img = event.target as HTMLImageElement;
+    if (img && !img.src.endsWith(this.avatarFallback)) {
+      img.src = this.avatarFallback;
+    }
   }
 
   async cargarAlumnos() {
@@ -105,36 +117,46 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
 
     try {
       const q = query(
-        collection(this.firestore, 'usuarios'), 
+        collection(this.firestore, 'usuarios'),
         where('coachId', '==', this.coachId)
       );
-      
-      const snapshot = await getDocs(q);
-      
-      let todos = snapshot.docs.map(doc => {
-        const data = doc.data();
+
+      const snapshot = await runInInjectionContext(this.injector, () => getDocs(q));
+
+      const todos = snapshot.docs.map(d => {
+        const data = d.data();
+        const fechaRaw = data['fechaRegistro'] || data['createdAt'];
         return {
-          uid: doc.id, 
+          uid: d.id,
+          id: d.id,
           nombre: data['nombre'] || 'Sin Nombre',
           apellido: data['apellido'] || '',
           email: data['email'] || '',
-          foto: data['foto'] || 'assets/icon/avatar-h-1.png', 
-          peso: data['peso'] || 0,
-          altura: data['altura'] || 0,
+          foto: normalizarAvatarUrl(data['foto'], this.avatarFallback),
+          peso: Number(data['peso']) || 0,
+          altura: Number(data['altura']) || 0,
           objetivo: data['objetivo'] || 'No definido',
-          experiencia: data['experiencia'] || 'Principiante',
-          equipoId: data['equipoId'] || null, // 👈 Lo necesitamos para el borrado
-          fechaRegistro: data['fechaRegistro']?.toDate() || new Date(),
+          experiencia: data['experiencia'] || data['nivelExperiencia'] || 'Principiante',
+          lesiones: data['lesiones'] || data['condiciones'] || '',
+          bio: data['bio'] || '',
+          rachaActual: Number(data['rachaActual'] ?? data['racha']) || 0,
+          xpTotal: Number(data['xpTotal']) || 0,
+          equipoId: data['equipoId'] || null,
+          eliminado: data['eliminado'] === true,
+          fechaRegistro: fechaRaw?.toDate ? fechaRaw.toDate() : (fechaRaw ? new Date(fechaRaw) : new Date()),
           vistoPorCoach: data['vistoPorCoach'] !== undefined ? data['vistoPorCoach'] : true,
-          rol: data['rol'] 
+          rol: data['rol']
         };
       });
 
-      this.todosLosAlumnos = todos.filter((user: any) => user.rol === 'alumno' || user.rol === 'atleta');
-      this.alumnosFiltrados = [...this.todosLosAlumnos];
+      this.todosLosAlumnos = todos.filter((u: any) =>
+        (u.rol === 'alumno' || u.rol === 'atleta') &&
+        Boolean(u.equipoId) &&
+        !u.eliminado
+      );
 
+      this.aplicarFiltro();
       await this.marcarAlumnosComoVistos();
-
     } catch (error) {
       console.error('Error al cargar alumnos:', error);
     } finally {
@@ -151,26 +173,36 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
     this.todosLosAlumnos.forEach(alumno => {
       if (alumno.vistoPorCoach === false) {
         const alumnoRef = doc(this.firestore, 'usuarios', alumno.uid);
-        batch.update(alumnoRef, { vistoPorCoach: true }); 
+        batch.update(alumnoRef, { vistoPorCoach: true });
         requiereActualizacion = true;
       }
     });
 
     if (requiereActualizacion) {
       try {
-        await batch.commit();
+        await runInInjectionContext(this.injector, () => batch.commit());
       } catch (error) {
         console.error('Error al limpiar las notificaciones:', error);
       }
     }
   }
 
-  buscarAlumno(event: any) {
-    const texto = event.target.value.toLowerCase();
-    this.alumnosFiltrados = this.todosLosAlumnos.filter(a => 
-      a.nombre.toLowerCase().includes(texto) || 
-      a.apellido.toLowerCase().includes(texto)
+  aplicarFiltro() {
+    const q = this.textoBusqueda.trim().toLowerCase();
+    if (!q) {
+      this.alumnosFiltrados = [...this.todosLosAlumnos];
+      return;
+    }
+    this.alumnosFiltrados = this.todosLosAlumnos.filter(a =>
+      `${a.nombre} ${a.apellido}`.toLowerCase().includes(q) ||
+      (a.objetivo || '').toLowerCase().includes(q) ||
+      (a.email || '').toLowerCase().includes(q)
     );
+  }
+
+  limpiarBusqueda() {
+    this.textoBusqueda = '';
+    this.aplicarFiltro();
   }
 
   abrirExpediente(alumno: any) {
@@ -180,7 +212,9 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
 
   cerrarExpediente() {
     this.mostrarExpediente = false;
-    setTimeout(() => this.alumnoSeleccionado = null, 300);
+    setTimeout(() => {
+      if (!this.mostrarExpediente) this.alumnoSeleccionado = null;
+    }, 300);
   }
 
   regresar() {
@@ -190,25 +224,31 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
   iniciarChatConAlumno() {
     const alumno = this.alumnoSeleccionado;
     this.cerrarExpediente();
-    this.router.navigate(['/sala-chat'], {
-      state: { contacto: alumno }
-    });
+    setTimeout(() => {
+      this.router.navigate(['/sala-chat'], {
+        state: { contacto: alumno }
+      });
+    }, 150);
   }
-  
+
   irACrearRutina() {
     const alumnoId = this.alumnoSeleccionado?.uid;
     this.cerrarExpediente();
-    this.router.navigate(['/coach/crear-rutina'], { 
-      queryParams: { preselectAlumno: alumnoId } 
-    });
+    setTimeout(() => {
+      this.router.navigate(['/coach/crear-rutina'], {
+        queryParams: { preselectAlumno: alumnoId }
+      });
+    }, 150);
   }
 
   irACrearDieta() {
     const alumnoId = this.alumnoSeleccionado?.uid;
     this.cerrarExpediente();
-    this.router.navigate(['/coach/crear-dieta'], { 
-      queryParams: { preselectAlumno: alumnoId } 
-    });
+    setTimeout(() => {
+      this.router.navigate(['/coach/crear-dieta'], {
+        queryParams: { preselectAlumno: alumnoId }
+      });
+    }, 150);
   }
 
   async confirmarEliminarAlumno() {
@@ -217,20 +257,14 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
 
     const alert = await this.alertCtrl.create({
       mode: 'ios',
-      header: 'Remover del Team',
-      message: `¿Estás seguro de desvincular a ${alumno.nombre} ${alumno.apellido} de tu equipo? Su cuenta permanecerá activa pero ya no aparecerá en tu directorio.`,
+      header: 'Remover del equipo',
+      message: `¿Desvincular a ${alumno.nombre} ${alumno.apellido}? Su cuenta permanecerá activa pero ya no aparecerá en tu directorio.`,
       buttons: [
-        {
-          text: 'Cancelar',
-          role: 'cancel',
-          cssClass: 'alert-button-cancel'
-        },
+        { text: 'Cancelar', role: 'cancel' },
         {
           text: 'Remover',
           role: 'destructive',
-          handler: () => {
-            this.eliminarAlumno(alumno);
-          }
+          handler: () => this.eliminarAlumno(alumno)
         }
       ]
     });
@@ -247,26 +281,35 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
     await loading.present();
 
     try {
-      // 1. Limpiamos la vinculación en el perfil del alumno
+      const batch = writeBatch(this.firestore);
       const alumnoRef = doc(this.firestore, 'usuarios', alumno.uid);
-      await updateDoc(alumnoRef, { 
+      batch.update(alumnoRef, {
         coachId: null,
         equipoId: null,
         nombreEquipo: null
       });
 
-      // 2. ⚡ FIX: Removemos su UID del arreglo del equipo
       if (alumno.equipoId) {
         const equipoRef = doc(this.firestore, 'equipos', alumno.equipoId);
-        await updateDoc(equipoRef, { 
-          miembros: arrayRemove(alumno.uid) 
+        batch.update(equipoRef, {
+          miembros: arrayRemove(alumno.uid)
         });
       }
 
-      this.todosLosAlumnos = this.todosLosAlumnos.filter(a => a.uid !== alumno.uid);
-      this.alumnosFiltrados = this.alumnosFiltrados.filter(a => a.uid !== alumno.uid);
+      await runInInjectionContext(this.injector, () => batch.commit());
 
+      this.todosLosAlumnos = this.todosLosAlumnos.filter(a => a.uid !== alumno.uid);
+      this.aplicarFiltro();
       this.cerrarExpediente();
+
+      const t = await this.toastCtrl.create({
+        message: `${alumno.nombre} fue removido del equipo`,
+        duration: 2200,
+        color: 'medium',
+        position: 'top',
+        mode: 'ios'
+      });
+      await t.present();
     } catch (error) {
       console.error('Error al remover alumno:', error);
     } finally {
@@ -274,24 +317,37 @@ export class MisAlumnosPage implements OnInit, OnDestroy {
     }
   }
 
-  // 🚀 FIX: Lógica mejorada del cálculo de BMI
-  get bmi() {
-    if (!this.alumnoSeleccionado || !this.alumnoSeleccionado.peso || !this.alumnoSeleccionado.altura) return 0;
-    
-    let alturaMetros = this.alumnoSeleccionado.altura;
-    if (alturaMetros > 3) {
-      alturaMetros = alturaMetros / 100;
-    }
+  get alturaFormateada(): string {
+    if (!this.alumnoSeleccionado?.altura) return '—';
+    const metros = this.alumnoSeleccionado.altura > 3
+      ? this.alumnoSeleccionado.altura / 100
+      : this.alumnoSeleccionado.altura;
+    return `${metros.toFixed(2)} m`;
+  }
 
+  get bmi(): number {
+    if (!this.alumnoSeleccionado?.peso || !this.alumnoSeleccionado?.altura) return 0;
+    const alturaMetros = this.alumnoSeleccionado.altura > 3
+      ? this.alumnoSeleccionado.altura / 100
+      : this.alumnoSeleccionado.altura;
     return parseFloat((this.alumnoSeleccionado.peso / (alturaMetros * alturaMetros)).toFixed(1));
   }
 
-  get imcEstado() {
+  get imcEstado(): string {
     const imc = this.bmi;
-    if (imc === 0) return 'N/A';
-    if (imc < 18.5) return 'Bajo Peso';
-    if (imc < 24.9) return 'Saludable';
-    if (imc < 29.9) return 'Sobrepeso';
+    if (imc === 0) return 'Sin datos';
+    if (imc < 18.5) return 'Bajo peso';
+    if (imc < 25) return 'Saludable';
+    if (imc < 30) return 'Sobrepeso';
     return 'Obesidad';
+  }
+
+  get imcColorClass(): string {
+    const imc = this.bmi;
+    if (imc === 0) return 'text-slate-400';
+    if (imc < 18.5) return 'text-sky-600';
+    if (imc < 25) return 'text-emerald-600';
+    if (imc < 30) return 'text-amber-600';
+    return 'text-rose-600';
   }
 }

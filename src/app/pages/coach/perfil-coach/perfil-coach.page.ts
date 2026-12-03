@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { take } from 'rxjs/operators';
@@ -10,6 +10,7 @@ import { addIcons } from 'ionicons';
 
 import { AuthService } from 'src/app/services/auth';
 import { CoachService } from 'src/app/services/coach';
+import { normalizarAvatarUrl } from 'src/app/utils/avatar.util';
 
 import { 
   arrowBackOutline, cameraOutline, briefcaseOutline, schoolOutline, ribbonOutline, timeOutline, 
@@ -25,6 +26,8 @@ import {
   imports: [IonContent, IonHeader, IonToolbar, IonIcon, IonModal, CommonModule, FormsModule]
 })
 export class PerfilCoachPage implements OnInit {
+
+  private injector = inject(EnvironmentInjector);
 
   uidCoach: string = '';
   cargando = true;
@@ -42,7 +45,7 @@ export class PerfilCoachPage implements OnInit {
     experiencia: '',
     certificaciones: '',
     bio: '',
-    foto: 'assets/avatar-coach/avatar-hombre-1.png'
+    foto: 'assets/avatar-coach/avatar-hombre-1.webp'
   };
 
   private coachBackup: any = null;
@@ -53,12 +56,12 @@ export class PerfilCoachPage implements OnInit {
   mostrarModalAvatares = false;
   
   avataresDisponibles = [
-    'assets/avatar-coach/avatar-hombre-1.png',
-    'assets/avatar-coach/avatar-hombre-2.png',
-    'assets/avatar-coach/avatar-hombre-3.png',
-    'assets/avatar-coach/avatar-mujer-1.png',
-    'assets/avatar-coach/avatar-mujer-2.png',
-    'assets/avatar-coach/avatar-mujer-3.png'
+    'assets/avatar-coach/avatar-hombre-1.webp',
+    'assets/avatar-coach/avatar-hombre-2.webp',
+    'assets/avatar-coach/avatar-hombre-3.webp',
+    'assets/avatar-coach/avatar-mujer-1.webp',
+    'assets/avatar-coach/avatar-mujer-2.webp',
+    'assets/avatar-coach/avatar-mujer-3.webp'
   ];
 
   constructor(
@@ -96,8 +99,8 @@ export class PerfilCoachPage implements OnInit {
     this.cargando = true;
     try {
       const [datos, alumnos]: [any, any[]] = await Promise.all([
-        this.coachService.obtenerMiPerfilCoach(this.uidCoach),
-        this.coachService.obtenerMisAlumnos(this.uidCoach)
+        runInInjectionContext(this.injector, () => this.coachService.obtenerMiPerfilCoach(this.uidCoach)),
+        runInInjectionContext(this.injector, () => this.coachService.obtenerMisAlumnos(this.uidCoach))
       ]);
 
       this.totalAlumnos = Array.isArray(alumnos)
@@ -113,7 +116,7 @@ export class PerfilCoachPage implements OnInit {
           experiencia: datos.experiencia || '',
           certificaciones: datos.credenciales || datos.certificaciones || '',
           bio: datos.bio || '',
-          foto: datos.foto || 'assets/avatar-coach/avatar-hombre-1.png'
+          foto: normalizarAvatarUrl(datos.foto, 'assets/avatar-coach/avatar-hombre-1.webp')
         };
       }
     } catch (error) {
@@ -121,6 +124,10 @@ export class PerfilCoachPage implements OnInit {
     } finally {
       this.cargando = false;
     }
+  }
+
+  onAvatarError() {
+    this.coach.foto = 'assets/avatar-coach/avatar-hombre-1.webp';
   }
 
   alternarEdicion() {
@@ -163,7 +170,9 @@ export class PerfilCoachPage implements OnInit {
     await loading.present();
 
     try {
-      await this.coachService.actualizarPerfilCoach(this.uidCoach, this.coach);
+      await runInInjectionContext(this.injector, () =>
+        this.coachService.actualizarPerfilCoach(this.uidCoach, this.coach)
+      );
       this.mostrarToast('Perfil actualizado correctamente', 'success');
       this.editando = false;
       this.coachBackup = null;
