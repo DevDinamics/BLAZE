@@ -1,10 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { 
-  Firestore, collection, query, where, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, 
-  orderBy, onSnapshot, increment, arrayUnion, arrayRemove, limit, writeBatch 
+import {
+  Firestore, collection, query, where, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc,
+  orderBy, onSnapshot, increment, arrayUnion, arrayRemove, limit, writeBatch
 } from '@angular/fire/firestore';
-
-// Storage importado correctamente
 import { Storage, ref, uploadBytes, getDownloadURL } from '@angular/fire/storage';
 
 @Injectable({
@@ -23,17 +21,17 @@ export class CoachService {
   async obtenerMisEquipos(uidCoach: string) {
     const q = query(collection(this.firestore, 'equipos'), where('coachId', '==', uidCoach));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return querySnapshot.docs.map(d => ({ ...d.data(), id: d.id }));
   }
 
   async crearEquipo(nombreEquipo: string, uidCoach: string, plan: string = 'starter') {
-    const limites: any = { 'starter': 5, 'pro': 50, 'elite': 999 };
+    const limites: Record<string, number> = { starter: 5, pro: 50, elite: 999 };
     const maxAlumnos = limites[plan] || 5;
     const randomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
     const codigoAcceso = `TEAM-${randomCode}`;
-    
+
     const equipoRef = doc(collection(this.firestore, 'equipos'));
-    
+
     const nuevoEquipo = {
       id: equipoRef.id,
       coachId: uidCoach,
@@ -56,30 +54,28 @@ export class CoachService {
   }
 
   async eliminarEquipo(equipoId: string, miembrosIds: string[]) {
-    const batch = writeBatch(this.firestore); 
+    const batch = writeBatch(this.firestore);
     const equipoRef = doc(this.firestore, 'equipos', equipoId);
-    batch.delete(equipoRef); 
+    batch.delete(equipoRef);
 
     if (miembrosIds && miembrosIds.length > 0) {
       miembrosIds.forEach(uidAlumno => {
         if (uidAlumno) {
           const alumnoRef = doc(this.firestore, 'usuarios', uidAlumno);
-          batch.update(alumnoRef, { 
-            equipoId: null,      
-            nombreEquipo: null,  
-            coachId: null        
+          batch.update(alumnoRef, {
+            equipoId: null,
+            nombreEquipo: null,
+            coachId: null
           });
         }
       });
     }
-    await batch.commit(); 
+    await batch.commit();
   }
 
-  // ⚡ NUEVO: Desvincular un alumno individual del Team y actualizar ambos documentos en atómico
   async desvincularAlumnoDelTeam(uidAlumno: string, equipoId?: string) {
     const batch = writeBatch(this.firestore);
 
-    // 1. Limpiamos al alumno en la colección 'usuarios'
     const alumnoRef = doc(this.firestore, 'usuarios', uidAlumno);
     batch.update(alumnoRef, {
       coachId: null,
@@ -87,7 +83,6 @@ export class CoachService {
       nombreEquipo: null
     });
 
-    // 2. Si viene el ID del equipo, lo sacamos también de la lista 'miembros' del equipo
     if (equipoId) {
       const equipoRef = doc(this.firestore, 'equipos', equipoId);
       batch.update(equipoRef, {
@@ -102,11 +97,18 @@ export class CoachService {
   // 2. RUTINAS (Entrenamientos)
   // ==========================================
   async crearRutina(rutina: any) {
+    // Seguro anti-duplicados: si ya trae ID, actualiza el existente
+    if (rutina?.id) {
+      await this.actualizarRutina(rutina.id, rutina);
+      return rutina.id;
+    }
+
+    const { id, ...datosLimpios } = rutina || {};
     const rutinaRef = doc(collection(this.firestore, 'rutinas'));
     const idRutina = rutinaRef.id;
-    
+
     await setDoc(rutinaRef, {
-      ...rutina,
+      ...datosLimpios,
       id: idRutina,
       active: true,
       fechaCreacion: new Date()
@@ -116,32 +118,33 @@ export class CoachService {
 
   async obtenerMisRutinas(uidCoach: string) {
     const q = query(
-      collection(this.firestore, 'rutinas'), 
+      collection(this.firestore, 'rutinas'),
       where('coachId', '==', uidCoach),
-      orderBy('fechaCreacion', 'desc') 
+      orderBy('fechaCreacion', 'desc')
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
   }
 
   async obtenerMisAlumnos(uidCoach: string) {
     const q = query(collection(this.firestore, 'usuarios'), where('coachId', '==', uidCoach));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
   }
 
   async obtenerRutinaPorId(id: string) {
     const docRef = doc(this.firestore, 'rutinas', id);
     const snap = await getDoc(docRef);
-    return snap.exists() ? snap.data() : null;
+    return snap.exists() ? { ...snap.data(), id: snap.id } : null;
   }
 
   async actualizarRutina(id: string, datos: any) {
+    const { id: _ignorado, fechaCreacion: _fc, ...datosActualizables } = datos || {};
     const docRef = doc(this.firestore, 'rutinas', id);
     await updateDoc(docRef, {
-      ...datos,
+      ...datosActualizables,
       fechaActualizacion: new Date(),
-      visto: false 
+      visto: false
     });
   }
 
@@ -160,11 +163,11 @@ export class CoachService {
       where('estado', '==', 'pendiente'),
       orderBy('fecha', 'desc')
     );
-    
+
     return onSnapshot(q, (snapshot) => {
-      const solicitudes = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
+      const solicitudes = snapshot.docs.map(d => ({
+        ...d.data(),
+        id: d.id
       }));
       callback(solicitudes);
     });
@@ -172,7 +175,7 @@ export class CoachService {
 
   async aprobarEntreno(solicitud: any) {
     const alumnoRef = doc(this.firestore, 'usuarios', solicitud.alumnoId);
-    
+
     await updateDoc(alumnoRef, {
       xpTotal: increment(solicitud.xpReclamada || 0),
       xpSemanal: increment(solicitud.xpReclamada || 0),
@@ -180,7 +183,7 @@ export class CoachService {
       kilosLevantadosTotal: increment(solicitud.totalKilos || 0),
       historialRutinas: arrayUnion({
         nombre: solicitud.nombreRutina,
-        fecha: solicitud.fecha, 
+        fecha: solicitud.fecha,
         xp: solicitud.xpReclamada || 0
       })
     });
@@ -194,36 +197,47 @@ export class CoachService {
   async obtenerRanking(uidCoach: string) {
     const q = query(
       collection(this.firestore, 'usuarios'),
-      where('coachId', '==', uidCoach), 
-      where('rol', '==', 'alumno'),     
-      orderBy('xpTotal', 'desc'),       
-      limit(20)                         
+      where('coachId', '==', uidCoach),
+      where('rol', '==', 'alumno'),
+      orderBy('xpTotal', 'desc'),
+      limit(20)
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => doc.data());
+    return snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
   }
 
   async obtenerMisPlantillas(uidCoach: string) {
     const q = query(
-      collection(this.firestore, 'rutinas'), 
+      collection(this.firestore, 'rutinas'),
       where('coachId', '==', uidCoach),
       where('esPlantilla', '==', true),
       orderBy('nombre', 'asc')
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
   }
 
   async guardarRutina(rutina: any, esPlantilla: boolean = false) {
+    if (rutina?.id) {
+      await this.actualizarRutina(rutina.id, {
+        ...rutina,
+        esPlantilla,
+        alumnoId: esPlantilla ? null : rutina.alumnoId
+      });
+      return rutina.id;
+    }
+
+    const { id, ...datosLimpios } = rutina || {};
     const rutinaRef = doc(collection(this.firestore, 'rutinas'));
-    
+
     await setDoc(rutinaRef, {
-      ...rutina,
+      ...datosLimpios,
       id: rutinaRef.id,
-      esPlantilla: esPlantilla,
+      esPlantilla,
       alumnoId: esPlantilla ? null : rutina.alumnoId,
       fechaCreacion: new Date()
     });
+    return rutinaRef.id;
   }
 
   async obtenerPerfilCoachPublico(uid: string) {
@@ -241,29 +255,28 @@ export class CoachService {
           experiencia: data['experiencia'] || 'N/A',
           credenciales: data['credenciales'] || ''
         };
-      } else {
-        return null;
       }
+      return null;
     } catch (error) {
-      console.error("Error obteniendo coach:", error);
+      console.error('Error obteniendo coach:', error);
       return null;
     }
   }
 
-  // FUNCIÓN DE STORAGE
+  // ==========================================
+  // 4. STORAGE Y PERFIL DEL COACH
+  // ==========================================
   async subirFotoPerfil(blob: Blob, uid: string): Promise<string> {
     try {
       const storageRef = ref(this.storage, `coaches/${uid}/perfil.jpg`);
       await uploadBytes(storageRef, blob);
-      const url = await getDownloadURL(storageRef);
-      return url;
+      return await getDownloadURL(storageRef);
     } catch (error) {
       console.error('Error subiendo foto:', error);
       throw error;
     }
   }
 
-  // FUNCIONES DE PERFIL
   async obtenerMiPerfilCoach(uid: string) {
     const docRef = doc(this.firestore, 'usuarios', uid);
     const docSnap = await getDoc(docRef);
@@ -275,15 +288,14 @@ export class CoachService {
     return updateDoc(docRef, {
       nombre: datos.nombre,
       apellido: datos.apellido || '',
-      titulo: datos.titulo || '', 
-      cargo: datos.titulo || 'Head Coach', 
+      titulo: datos.titulo || '',
+      cargo: datos.titulo || 'Head Coach',
       especialidad: datos.especialidad || '',
       experiencia: datos.experiencia || '',
-      certificaciones: datos.certificaciones || '', 
-      credenciales: datos.certificaciones || '', 
+      certificaciones: datos.certificaciones || '',
+      credenciales: datos.certificaciones || '',
       bio: datos.bio || '',
       foto: datos.foto
     });
   }
-
 }

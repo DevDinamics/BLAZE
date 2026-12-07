@@ -31,6 +31,10 @@ export class EjerciciosPage implements OnInit {
 
   busqueda = '';
 
+  // Estado de carga por imagen
+  imagenesListas: Record<string, boolean> = {};
+  imagenDetalleLista = false;
+
   mostrarModalDetalle = false;
   ejercicioSeleccionado: any = null;
 
@@ -47,6 +51,30 @@ export class EjerciciosPage implements OnInit {
   ngOnInit() {
     this.todosLosEjercicios = this.ejerciciosService.getEjercicios();
     this.ejerciciosFiltrados = [...this.todosLosEjercicios];
+  }
+
+  trackByEjercicio(_index: number, item: Ejercicio): string {
+    return item.id;
+  }
+
+  onImagenCargada(id: string) {
+    this.imagenesListas[id] = true;
+  }
+
+  onImagenError(event: Event, id: string) {
+    const img = event.target as HTMLImageElement;
+    if (img && !img.src.endsWith('assets/logo-bn.png')) {
+      img.src = 'assets/logo-bn.png';
+    }
+    this.imagenesListas[id] = true;
+  }
+
+  onImagenDetalleError(event: Event) {
+    const img = event.target as HTMLImageElement;
+    if (img && !img.src.endsWith('assets/logo-bn.png')) {
+      img.src = 'assets/logo-bn.png';
+    }
+    this.imagenDetalleLista = true;
   }
 
   get hayFiltrosActivos(): boolean {
@@ -89,13 +117,18 @@ export class EjerciciosPage implements OnInit {
 
   verDetalleEjercicio(item: Ejercicio) {
     this.ejercicioSeleccionado = item;
+    // Si la miniatura ya cargó en caché del navegador, el modal la muestra sin esperar
+    this.imagenDetalleLista = Boolean(this.imagenesListas[item.id]);
     this.mostrarModalDetalle = true;
   }
 
   cerrarDetalle() {
     this.mostrarModalDetalle = false;
     setTimeout(() => {
-      if (!this.mostrarModalDetalle) this.ejercicioSeleccionado = null;
+      if (!this.mostrarModalDetalle) {
+        this.ejercicioSeleccionado = null;
+        this.imagenDetalleLista = false;
+      }
     }, 300);
   }
 

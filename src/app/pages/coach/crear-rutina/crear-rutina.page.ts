@@ -9,6 +9,7 @@ import {
 import { ActivatedRoute } from '@angular/router'; 
 import { CoachService } from 'src/app/services/coach';
 import { AuthService } from 'src/app/services/auth';
+import { normalizarAvatarUrl } from 'src/app/utils/avatar.util';
 import { SelectorEjerciciosPage } from 'src/app/modals/selector-ejercicios/selector-ejercicios.page';
 
 import { addIcons } from 'ionicons';
@@ -36,13 +37,19 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
   @ViewChildren('wheelCol1') wheelCol1List!: QueryList<ElementRef>;
   @ViewChildren('wheelCol2') wheelCol2List!: QueryList<ElementRef>;
 
+  readonly avatarFallback = 'assets/avatar-coach/avatar-hombre-1.webp';
+  readonly ejercicioFallback = 'assets/logo-bn.png';
+
   rutinaId: string | null = null; 
   uidCoach: string | null = null;
   cargandoDatos = true;
   esModoPlantilla = false;
   sesionActivaIndex = 0; 
 
-  // Snapshot para detectar cambios sin guardar
+  // Mapas de carga para skeleton de avatares e imágenes de ejercicios
+  avataresListos: Record<string, boolean> = {};
+  imagenesEjListas: Record<string, boolean> = {};
+
   private estadoInicialJson = '';
 
   iconArrowBack = arrowBack;
@@ -127,6 +134,30 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     return this.alumnos.find(a => a.uid === this.rutina.alumnoId) || null;
   }
 
+  onAvatarCargado(uid: string) {
+    if (uid) this.avataresListos[uid] = true;
+  }
+
+  onAvatarError(event: Event, uid?: string) {
+    const img = event.target as HTMLImageElement;
+    if (img && !img.src.endsWith(this.avatarFallback)) {
+      img.src = this.avatarFallback;
+    }
+    if (uid) this.avataresListos[uid] = true;
+  }
+
+  onImgEjercicioCargada(key: string) {
+    this.imagenesEjListas[key] = true;
+  }
+
+  onImgEjercicioError(event: Event, key: string) {
+    const img = event.target as HTMLImageElement;
+    if (img && !img.src.endsWith(this.ejercicioFallback)) {
+      img.src = this.ejercicioFallback;
+    }
+    this.imagenesEjListas[key] = true;
+  }
+
   ngOnInit() {}
 
   ionViewWillEnter() {
@@ -155,7 +186,14 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
             runInInjectionContext(this.injector, () => this.coachService.obtenerMisPlantillas(this.uidCoach!))
           ]);
 
-          this.alumnos = (todosAlumnos || []).filter((a: any) => a.uid !== this.uidCoach);
+          this.alumnos = (todosAlumnos || [])
+            .filter((a: any) => a.uid !== this.uidCoach)
+            .map((a: any) => ({
+              ...a,
+              uid: a.uid || a.id,
+              foto: normalizarAvatarUrl(a.foto, this.avatarFallback)
+            }));
+
           this.misPlantillas = plantillas || [];
           this.plantillasFiltradas = [...this.misPlantillas];
         } catch (err) {
@@ -304,9 +342,7 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(8);
       }
-    } catch {
-      // Silencioso si el navegador bloquea vibración
-    }
+    } catch {}
   }
 
   abrirPicker(tipo: 'series' | 'reps' | 'descanso', indexEjercicio: number) {
@@ -401,7 +437,6 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
     } else if (this.pickerTipo === 'reps') {
       const v1 = this.pickerValorSeleccionado ?? ej.repsMin;
       const v2 = this.pickerValorSeleccionado2 ?? ej.repsMax;
-      // Garantiza que el rango siempre quede ordenado (ej. 8–12 y nunca 12–8)
       ej.repsMin = Math.min(v1, v2);
       ej.repsMax = Math.max(v1, v2);
     } else {
@@ -422,17 +457,8 @@ export class CrearRutinaPage implements OnInit, AfterViewInit {
       header: '¿Salir sin guardar?',
       message: 'Se perderán los cambios realizados en esta rutina.',
       buttons: [
-        {
-          text: 'Seguir editando',
-          role: 'cancel'
-        },
-        {
-          text: 'Salir',
-          role: 'destructive',
-          handler: () => {
-            this.navCtrl.back();
-          }
-        }
+        { text: 'Seguir editando', role: 'cancel' },
+        { text: 'Salir', role: 'destructive', handler: () => this.navCtrl.back() }
       ]
     });
 

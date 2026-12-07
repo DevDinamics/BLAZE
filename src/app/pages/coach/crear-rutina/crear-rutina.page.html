@@ -107,11 +107,19 @@
                    : 'bg-[#f6f8fb] border-dashed border-slate-300 hover:border-[#1d7dfa]'">
               
               <div class="flex items-center gap-3 min-w-0">
-                <div class="h-10 w-10 rounded-full bg-white flex items-center justify-center border border-slate-200/80 overflow-hidden shrink-0">
+                <div class="relative h-10 w-10 rounded-full bg-white flex items-center justify-center border border-slate-200/80 overflow-hidden shrink-0">
                   <ion-icon *ngIf="!rutina.alumnoId" [icon]="iconPerson" class="text-slate-400 text-lg"></ion-icon>
-                  <img *ngIf="rutina.alumnoId" 
-                       [src]="alumnoSeleccionado?.foto || 'https://ui-avatars.com/api/?name=' + (alumnoSeleccionado?.nombre || 'A') + '&background=eef3f8&color=1d7dfa&font-weight=bold'" 
-                       class="w-full h-full object-cover">
+
+                  <ng-container *ngIf="rutina.alumnoId">
+                    <div *ngIf="!avataresListos[rutina.alumnoId]"
+                         class="absolute inset-0 rounded-full bg-slate-200 animate-pulse"></div>
+                    <img [src]="alumnoSeleccionado?.foto || avatarFallback"
+                         (load)="onAvatarCargado(rutina.alumnoId)"
+                         (error)="onAvatarError($event, rutina.alumnoId)"
+                         alt="Avatar atleta"
+                         class="w-full h-full object-cover transition-opacity duration-200"
+                         [ngClass]="avataresListos[rutina.alumnoId] ? 'opacity-100' : 'opacity-0'">
+                  </ng-container>
                 </div>
                 
                 <div class="min-w-0">
@@ -254,11 +262,17 @@
 
               <!-- Info del ejercicio -->
               <div class="flex items-center gap-3.5 mb-4 pr-10">
-                <div class="h-12 w-12 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center overflow-hidden shrink-0 p-1.5">
-                  <img [src]="ej.imagen" 
-                       *ngIf="ej.imagen" 
-                       (error)="$event.target.src='assets/logo-bn.png'"
-                       class="object-contain w-full h-full">
+                <div class="relative h-12 w-12 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center overflow-hidden shrink-0 p-1.5">
+                  <ng-container *ngIf="ej.imagen">
+                    <div *ngIf="!imagenesEjListas[sesionActivaIndex + '_' + j]"
+                         class="absolute inset-0 bg-slate-100 animate-pulse"></div>
+                    <img [src]="ej.imagen"
+                         (load)="onImgEjercicioCargada(sesionActivaIndex + '_' + j)"
+                         (error)="onImgEjercicioError($event, sesionActivaIndex + '_' + j)"
+                         loading="lazy"
+                         class="object-contain w-full h-full transition-opacity duration-200"
+                         [ngClass]="imagenesEjListas[sesionActivaIndex + '_' + j] ? 'opacity-100' : 'opacity-0'">
+                  </ng-container>
                   <ion-icon [icon]="iconBarbell" *ngIf="!ej.imagen" class="text-slate-400 text-xl"></ion-icon>
                 </div>
                 <div class="min-w-0">
@@ -385,29 +399,49 @@
           </div>
 
           <div class="space-y-2.5 overflow-y-auto flex-1 pb-12">
-            <div *ngIf="alumnos.length === 0" class="text-center text-slate-400 py-12 text-xs font-medium">
+            <div *ngIf="cargandoDatos" class="space-y-2.5 animate-pulse">
+              <div *ngFor="let i of [1,2,3]" class="p-3.5 rounded-2xl border border-slate-100 bg-[#f8fafc] flex items-center gap-3.5">
+                <div class="h-11 w-11 rounded-full bg-slate-200/80 shrink-0"></div>
+                <div class="flex-1 space-y-2">
+                  <div class="h-3.5 w-36 rounded-full bg-slate-200/80"></div>
+                  <div class="h-2.5 w-20 rounded-full bg-slate-200/80"></div>
+                </div>
+              </div>
+            </div>
+
+            <div *ngIf="!cargandoDatos && alumnos.length === 0" class="text-center text-slate-400 py-12 text-xs font-medium">
               Aún no tienes atletas registrados
             </div>
             
-            <div *ngFor="let a of alumnos" 
-                 (click)="seleccionarAlumno(a)" 
-                 class="p-3.5 rounded-2xl border flex items-center gap-3.5 cursor-pointer transition-all"
-                 [ngClass]="rutina.alumnoId === a.uid 
-                   ? 'border-[#1d7dfa] bg-blue-50/40' 
-                   : 'border-slate-200/70 bg-[#f8fafc] hover:bg-white'">
-               
-               <img [src]="a.foto || 'https://ui-avatars.com/api/?name=' + a.nombre + '&background=eef3f8&color=1d7dfa&font-weight=bold'" 
-                    class="h-11 w-11 rounded-full object-cover border border-white shadow-2xs shrink-0">
-               
-               <div class="flex-1 min-w-0">
-                 <h3 class="font-semibold text-sm text-slate-900 truncate">{{ a.nombre }} {{ a.apellido || '' }}</h3>
-                 <span *ngIf="rutina.alumnoId === a.uid" class="text-[#1d7dfa] text-[11px] font-medium">Seleccionado</span>
-               </div>
+            <ng-container *ngIf="!cargandoDatos">
+              <div *ngFor="let a of alumnos" 
+                   (click)="seleccionarAlumno(a)" 
+                   class="p-3.5 rounded-2xl border flex items-center gap-3.5 cursor-pointer transition-all"
+                   [ngClass]="rutina.alumnoId === a.uid 
+                     ? 'border-[#1d7dfa] bg-blue-50/40' 
+                     : 'border-slate-200/70 bg-[#f8fafc] hover:bg-white'">
+                 
+                 <div class="relative h-11 w-11 rounded-full shrink-0 overflow-hidden border border-white shadow-2xs bg-slate-100">
+                   <div *ngIf="!avataresListos[a.uid]"
+                        class="absolute inset-0 rounded-full bg-slate-200 animate-pulse"></div>
+                   <img [src]="a.foto || avatarFallback"
+                        (load)="onAvatarCargado(a.uid)"
+                        (error)="onAvatarError($event, a.uid)"
+                        alt="Avatar atleta"
+                        class="h-full w-full object-cover transition-opacity duration-200"
+                        [ngClass]="avataresListos[a.uid] ? 'opacity-100' : 'opacity-0'">
+                 </div>
+                 
+                 <div class="flex-1 min-w-0">
+                   <h3 class="font-semibold text-sm text-slate-900 truncate">{{ a.nombre }} {{ a.apellido || '' }}</h3>
+                   <span *ngIf="rutina.alumnoId === a.uid" class="text-[#1d7dfa] text-[11px] font-medium">Seleccionado</span>
+                 </div>
 
-               <div *ngIf="rutina.alumnoId === a.uid" class="h-6 w-6 rounded-full sky-pill flex items-center justify-center shrink-0">
-                  <ion-icon [icon]="iconCheckmark" class="text-white text-xs"></ion-icon>
-               </div>
-            </div>
+                 <div *ngIf="rutina.alumnoId === a.uid" class="h-6 w-6 rounded-full sky-pill flex items-center justify-center shrink-0">
+                    <ion-icon [icon]="iconCheckmark" class="text-white text-xs"></ion-icon>
+                 </div>
+              </div>
+            </ng-container>
           </div>
         </div>
       </div>

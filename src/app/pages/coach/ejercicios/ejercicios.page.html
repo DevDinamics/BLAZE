@@ -95,26 +95,38 @@
 
     <!-- ============================================== -->
     <!-- CUADRÍCULA DE EJERCICIOS RESPONSIVA            -->
-    <!-- 2 cols móvil / 3 cols tablet / 4 cols desktop  -->
     <!-- ============================================== -->
     <div *ngIf="ejerciciosFiltrados.length > 0" 
          class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 animate-fade-in">
       
-      <article *ngFor="let item of ejerciciosFiltrados" 
+      <article *ngFor="let item of ejerciciosFiltrados; trackBy: trackByEjercicio" 
                (click)="verDetalleEjercicio(item)"
                class="bento-card p-3.5 sm:p-4 flex flex-col justify-between cursor-pointer group">
         
         <div>
-          <!-- Contenedor de imagen -->
+          <!-- Contenedor de imagen con Skeleton Loader -->
           <div class="w-full aspect-square relative mb-3.5 flex items-center justify-center overflow-hidden rounded-2xl bg-[#f8fafc] border border-slate-100 p-3">
+            
+            <!-- Skeleton visible hasta que la imagen termine de cargar -->
+            <div *ngIf="!imagenesListas[item.id]"
+                 class="absolute inset-0 bg-slate-100 animate-pulse flex flex-col items-center justify-center gap-2 p-4">
+              <div class="w-12 h-12 rounded-2xl bg-slate-200/80"></div>
+              <div class="w-16 h-2 rounded-full bg-slate-200/80"></div>
+            </div>
+
+            <!-- Imagen real (invisible hasta estar lista para transición suave) -->
             <img [src]="item.imagen" 
-                 (error)="$event.target.src='assets/logo-bn.png'"
+                 (load)="onImagenCargada(item.id)"
+                 (error)="onImagenError($event, item.id)"
                  loading="lazy"
-                 class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+                 decoding="async"
+                 [alt]="item.nombre"
+                 class="w-full h-full object-contain group-hover:scale-105 transition-all duration-300"
+                 [ngClass]="imagenesListas[item.id] ? 'opacity-100 scale-100' : 'opacity-0 scale-95'">
 
             <!-- Badge de nivel sutil si existe -->
             <span *ngIf="item.dificultad" 
-                  class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-[10px] font-semibold text-slate-600 border border-slate-100">
+                  class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-[10px] font-semibold text-slate-600 border border-slate-100 z-10">
               {{ item.dificultad }}
             </span>
           </div>
@@ -195,11 +207,20 @@
           </button>
         </div>
 
-        <!-- Ilustración ampliada -->
-        <div class="w-full h-56 rounded-3xl bg-[#f8fafc] border border-slate-100 flex items-center justify-center p-4 mb-5 overflow-hidden">
+        <!-- Ilustración ampliada con Skeleton -->
+        <div class="w-full h-56 relative rounded-3xl bg-[#f8fafc] border border-slate-100 flex items-center justify-center p-4 mb-5 overflow-hidden">
+          <div *ngIf="!imagenDetalleLista"
+               class="absolute inset-0 bg-slate-100 animate-pulse flex flex-col items-center justify-center gap-2.5">
+            <div class="w-16 h-16 rounded-2xl bg-slate-200/80"></div>
+            <div class="w-24 h-2.5 rounded-full bg-slate-200/80"></div>
+          </div>
+
           <img [src]="ejercicioSeleccionado.imagen" 
-               (error)="$event.target.src='assets/logo-bn.png'"
-               class="max-h-full max-w-full object-contain">
+               (load)="imagenDetalleLista = true"
+               (error)="onImagenDetalleError($event)"
+               [alt]="ejercicioSeleccionado.nombre"
+               class="max-h-full max-w-full object-contain transition-opacity duration-300"
+               [ngClass]="imagenDetalleLista ? 'opacity-100' : 'opacity-0'">
         </div>
 
         <!-- Detalles adicionales si existen en el modelo -->

@@ -11,6 +11,7 @@ import {
 
 import { CoachService } from 'src/app/services/coach';
 import { AuthService } from 'src/app/services/auth';
+import { normalizarAvatarUrl, estaEnLinea } from 'src/app/utils/avatar.util';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 
 import { addIcons } from 'ionicons';
@@ -34,12 +35,18 @@ export class RutinasPage {
 
   private injector = inject(EnvironmentInjector);
 
+  readonly avatarFallback = 'assets/avatar-coach/avatar-hombre-1.webp';
+  readonly bannerFallback = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1000&auto=format&fit=crop';
+
   segmento: 'activas' | 'plantillas' = 'activas';
   busqueda = '';
 
   rutinasActivas: any[] = [];
   misPlantillas: any[] = [];
   cargando = true;
+
+  bannersListos: Record<string, boolean> = {};
+  avataresListos: Record<string, boolean> = {};
 
   mostrarModalOpciones = false;
   rutinaSeleccionada: any = null;
@@ -94,6 +101,30 @@ export class RutinasPage {
     );
   }
 
+  onBannerCargado(id: string) {
+    if (id) this.bannersListos[id] = true;
+  }
+
+  onBannerError(event: Event, id: string) {
+    const img = event.target as HTMLImageElement;
+    if (img && img.src !== this.bannerFallback) {
+      img.src = this.bannerFallback;
+    }
+    if (id) this.bannersListos[id] = true;
+  }
+
+  onAvatarCargado(key: string) {
+    if (key) this.avataresListos[key] = true;
+  }
+
+  onAvatarError(event: Event, key: string) {
+    const img = event.target as HTMLImageElement;
+    if (img && !img.src.endsWith(this.avatarFallback)) {
+      img.src = this.avatarFallback;
+    }
+    if (key) this.avataresListos[key] = true;
+  }
+
   cargarRutinas() {
     this.cargando = true;
     this.authService.user$.pipe(take(1)).subscribe(async user => {
@@ -115,7 +146,7 @@ export class RutinasPage {
           activas.forEach(r => r.totalEjercicios = this.contarEjercicios(r));
 
           const idsAlumnos = [...new Set(activas.map(r => r.alumnoId).filter(Boolean))];
-          const mapaAlumnos: Record<string, { nombre: string; foto: string }> = {};
+          const mapaAlumnos: Record<string, { nombre: string; foto: string; online: boolean }> = {};
 
           await Promise.all(
             idsAlumnos.map(async (alumnoId: string) => {
@@ -128,7 +159,8 @@ export class RutinasPage {
                   const nombreCompleto = `${data['nombre'] || ''} ${data['apellido'] || ''}`.trim();
                   mapaAlumnos[alumnoId] = {
                     nombre: nombreCompleto || 'Atleta',
-                    foto: data['foto'] || ''
+                    foto: normalizarAvatarUrl(data['foto'], this.avatarFallback),
+                    online: estaEnLinea(data)
                   };
                 }
               } catch (e) {
@@ -141,6 +173,10 @@ export class RutinasPage {
             if (r.alumnoId && mapaAlumnos[r.alumnoId]) {
               r.nombreAlumno = mapaAlumnos[r.alumnoId].nombre;
               r.fotoAlumno = mapaAlumnos[r.alumnoId].foto;
+              r.alumnoOnline = mapaAlumnos[r.alumnoId].online;
+            } else {
+              r.fotoAlumno = this.avatarFallback;
+              r.alumnoOnline = false;
             }
           });
 
